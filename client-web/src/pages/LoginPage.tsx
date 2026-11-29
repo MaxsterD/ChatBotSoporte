@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useSession } from '../context/SessionContext';
 import { useTheme } from '../context/ThemeContext';
-import { StandbyCallModal } from '../components/StandbyCallModal';
 
 type Mode = 'login' | 'register';
 
@@ -20,7 +19,6 @@ export function LoginPage() {
   const [password, setPassword] = useState('demo1234');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [callModalOpen, setCallModalOpen] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,7 +54,6 @@ export function LoginPage() {
 
   return (
     <div className="min-h-full flex flex-col justify-between bg-gradient-to-b from-slate-50 to-slate-100 dark:from-[#07101b] dark:to-[#0d1b2a] px-4 py-6 sm:py-10 transition-colors">
-      <StandbyCallModal isOpen={callModalOpen} onClose={() => setCallModalOpen(false)} />
 
       {/* Barra superior con tema */}
       <div className="w-full max-w-md mx-auto flex items-center justify-between">
@@ -92,28 +89,6 @@ export function LoginPage() {
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               Atención técnica directa para usuarios de clínicas e IPS
             </p>
-          </div>
-
-          {/* BOTÓN PROMINENTE DE LLAMADA STANDBY */}
-          <div className="mb-6">
-            <button
-              type="button"
-              onClick={() => setCallModalOpen(true)}
-              className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-900/20 active:scale-98 transition cursor-pointer border border-emerald-400/20"
-            >
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-xl animate-bounce">
-                  📞
-                </span>
-                <div className="text-left">
-                  <div className="text-sm font-bold leading-tight">¿Tienes una Urgencia?</div>
-                  <div className="text-[11px] text-emerald-100 font-medium">Llamar a Soporte Standby</div>
-                </div>
-              </div>
-              <span className="text-xs font-semibold bg-white/25 px-2.5 py-1 rounded-full uppercase tracking-wider">
-                Llamar
-              </span>
-            </button>
           </div>
 
           {/* Selector Login / Registro */}
