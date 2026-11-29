@@ -3,7 +3,6 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { MoonIcon, SparkIcon, SunIcon } from '../components/Icons';
-import { StandbyCallModal } from '../components/StandbyCallModal';
 
 const DEMO_USERS = [
   { label: 'Consultora', email: 'consultor1@sismasalud.demo' },
@@ -19,7 +18,6 @@ export function LoginPage() {
   const [password, setPassword] = useState('demo1234');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [callModalOpen, setCallModalOpen] = useState(false);
 
   if (user) return <Navigate to="/" replace />;
 
@@ -39,20 +37,6 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen bg-[#f0f4f8] dark:bg-[#0a131f] transition-colors">
-      <StandbyCallModal isOpen={callModalOpen} onClose={() => setCallModalOpen(false)} />
-
-      {/* Botón flotante para llamar a Standby */}
-      <div className="fixed bottom-6 right-6 z-40">
-        <button
-          type="button"
-          onClick={() => setCallModalOpen(true)}
-          className="flex items-center gap-2.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-5 py-3.5 shadow-2xl transition hover:scale-105 active:scale-95 cursor-pointer font-bold text-sm border-2 border-white/20"
-        >
-          <span className="text-lg animate-bounce">📞</span>
-          <span>Llamar a Standby</span>
-        </button>
-      </div>
-
       <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-gradient-to-br from-[#002b49] via-[#003d66] to-[#0a2540] dark:from-[#001726] dark:via-[#002b49] dark:to-[#00101d] p-12 text-white lg:flex">
         <div
           className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#06a1b9]/20 blur-3xl"
@@ -181,22 +165,7 @@ export function LoginPage() {
             </button>
           </form>
 
-          {/* Botón Central de Soporte Standby */}
-          <div className="mt-5 border-t border-slate-200 dark:border-[#1c2f48] pt-4 text-center">
-            <button
-              type="button"
-              onClick={() => setCallModalOpen(true)}
-              className="w-full flex items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 px-4 py-3 text-sm font-bold text-white shadow-md shadow-emerald-900/20 transition active:scale-98 cursor-pointer"
-            >
-              <span className="text-base animate-bounce">📞</span>
-              <span>Llamar a Soporte Standby</span>
-            </button>
-            <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-              Conexión directa por voz con la guardia técnica
-            </p>
-          </div>
-
-          <div className="mt-5 rounded-xl border border-slate-200 dark:border-[#1c2f48] bg-slate-50 dark:bg-[#16253b] p-3">
+          <div className="mt-6 rounded-xl border border-slate-200 dark:border-[#1c2f48] bg-slate-50 dark:bg-[#16253b] p-3">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Accesos Demo · Clave: demo1234
             </p>
