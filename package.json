@@ -9,7 +9,9 @@
   "scripts": {
     "setup": "npm --prefix server install --include=dev && npm --prefix web install --include=dev",
     "setup:all": "npm install && npm --prefix server install && npm --prefix web install && npm --prefix mobile install",
-    "build": "npm --prefix server run generate && npm --prefix web run build",
+    "build": "npm --prefix server run generate && npm --prefix web run build && npm --prefix client-web run build",
+    "build:client": "npm --prefix client-web run build",
+    "dev:client": "npm --prefix client-web run dev",
     "start": "npm --prefix server run db:push && npm --prefix server start",
     "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev:server\" \"npm run dev:web\"",
     "dev:server": "npm --prefix server run dev",
