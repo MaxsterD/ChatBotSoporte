@@ -257,6 +257,10 @@ class TelephonyAuditService {
     if (filters.status && filters.status !== 'ALL') {
       if (filters.status === 'ANSWERED') {
         where.status = { in: ['ANSWERED', 'COMPLETED'] };
+      } else if (filters.status === 'STANDBY') {
+        where.callId = { startsWith: 'standby-' };
+      } else if (filters.status === 'INSUFFICIENT_FUNDS') {
+        where.outcome = 'INSUFFICIENT_FUNDS';
       } else {
         where.status = filters.status;
       }
@@ -338,6 +342,136 @@ class TelephonyAuditService {
         avgDurationSec,
       },
     };
+  }
+
+    /**
+   * Registra llamadas desviadas a teléfonos celulares de guardia (Standby).
+   * Identifica con certeza si el asesor rechazó, si el cliente colgó antes,
+   * si hubo timeout o si la troncal falló por falta de saldo.
+   */
+  public async recordStandbyCall(data: {
+    clientName?: string;
+    clientClinic?: string;
+    clientPhone?: string;
+    consultant?: string;
+    targetPhone?: string;
+    strategy?: string;
+    resolution?: string;
+    dialstatus?: string;
+    hangupcause?: string;
+    talkSec?: number;
+    waitSec?: number;
+    whoHung?: string;
+    hangupsource?: string;
+  }) {
+    const clientName = (data.clientName || 'Cliente Standby').trim();
+    const clientClinic = (data.clientClinic || '').trim() || null;
+    const clientPhone = (data.clientPhone || '').trim() || null;
+    const consultant = (data.consultant || 'Guardia Standby').trim();
+    const targetPhone = (data.targetPhone || '').trim();
+    const talkSec = Math.max(0, Number(data.talkSec) || 0);
+    const waitSec = Math.max(0, Number(data.waitSec) || 0);
+    const resolution = data.resolution || 'DESCONOCIDO';
+    const dialstatus = data.dialstatus || '';
+    const hangupcause = data.hangupcause || '';
+
+    let status = 'MISSED';
+    let outcome = 'NO_ANSWER_TIMEOUT';
+    let resolutionDesc = 'No contestó';
+
+    if (resolution === 'CONTESTADA' || dialstatus === 'ANSWER') {
+      status = 'ANSWERED';
+      outcome = 'ADVISOR_ANSWERED';
+      resolutionDesc = `Llamada contestada por ${consultant} (${targetPhone}). Conversación de ${talkSec}s (${data.whoHung === 'ASESOR_COLGO' ? 'Colgó el asesor' : 'Colgó el cliente'}).`;
+    } else if (resolution === 'RECHAZADA_POR_ASESOR' || dialstatus === 'BUSY') {
+      status = 'REJECTED';
+      outcome = 'ADVISOR_REJECTED';
+      resolutionDesc = `El asesor de guardia (${consultant} - ${targetPhone}) RECHAZÓ la llamada en su celular (dio ocupado/colgado voluntario - Causa Q.850 = ${hangupcause}).`;
+    } else if (resolution === 'CANCELADA_POR_CLIENTE' || dialstatus === 'CANCEL') {
+      status = 'MISSED';
+      outcome = 'CLIENT_ABANDONED';
+      resolutionDesc = `El cliente (${clientName}) COLGÓ la llamada antes de que el asesor contestara (esperó ${waitSec}s).`;
+    } else if (resolution === 'ERROR_TRONCAL_O_SIN_SALDO' || dialstatus === 'CONGESTION' || dialstatus === 'CHANUNAVAIL') {
+      status = 'REJECTED';
+      outcome = 'INSUFFICIENT_FUNDS';
+      resolutionDesc = `⚠️ ERROR TRONCAL ZADARMA: Llamada fallida por falta de saldo disponible o congestión en la línea (Causa Q.850 = ${hangupcause} / SIP Error).`;
+    } else {
+      status = 'MISSED';
+      outcome = 'NO_ANSWER_TIMEOUT';
+      resolutionDesc = `El celular del asesor (${targetPhone}) timbró durante ${waitSec}s pero NO fue contestado.`;
+    }
+
+    const now = new Date();
+    const startedAt = new Date(now.getTime() - (waitSec + talkSec) * 1000);
+    const answeredAt = talkSec > 0 ? new Date(now.getTime() - talkSec * 1000) : null;
+
+    const events: AuditEventItem[] = [
+      {
+        at: startedAt.toISOString(),
+        type: 'INITIATED',
+        actor: clientName,
+        details: `Llamada de soporte fuera de horario${clientClinic ? ` • Entidad: ${clientClinic}` : ''}${clientPhone ? ` • Tel: ${clientPhone}` : ''}`,
+      },
+      {
+        at: new Date(startedAt.getTime() + 1000).toISOString(),
+        type: 'RINGING',
+        actor: `${consultant} (${targetPhone})`,
+        details: `Desviando y timbrando a celular de guardia (${targetPhone}) vía Zadarma`,
+      },
+    ];
+
+    if (status === 'ANSWERED') {
+      events.push({
+        at: (answeredAt || now).toISOString(),
+        type: 'ANSWERED',
+        actor: `${consultant} (${targetPhone})`,
+        details: `Asesor de guardia contestó la llamada en su teléfono celular.`,
+      });
+      events.push({
+        at: now.toISOString(),
+        type: 'ENDED',
+        actor: data.whoHung === 'ASESOR_COLGO' ? consultant : clientName,
+        details: `Llamada finalizada tras ${talkSec} segundos de conversación (${data.whoHung === 'ASESOR_COLGO' ? 'Colgó el asesor' : 'Colgó el cliente'}).`,
+      });
+    } else if (status === 'REJECTED') {
+      events.push({
+        at: now.toISOString(),
+        type: 'REJECTED',
+        actor: `${consultant} (${targetPhone})`,
+        details: resolutionDesc,
+      });
+    } else {
+      events.push({
+        at: now.toISOString(),
+        type: 'ABANDONED',
+        actor: outcome === 'CLIENT_ABANDONED' ? clientName : consultant,
+        details: resolutionDesc,
+      });
+    }
+
+    const log = await prisma.callAuditLog.create({
+      data: {
+        callId: `standby-${Date.now()}`,
+        clientName,
+        clientClinic,
+        clientPhone,
+        advisorName: `${consultant} (Guardia)`,
+        advisorExten: targetPhone || 'Celular',
+        status,
+        outcome,
+        startedAt,
+        answeredAt,
+        endedAt: now,
+        waitTimeSec: waitSec,
+        durationSec: talkSec,
+        events: events as any,
+        notes: resolutionDesc,
+      },
+    });
+
+    getIo()?.emit('telephony:audit_update', { type: 'NEW_CALL', call: log });
+    getIo()?.emit('telephony:standby_call_event', { call: log, resolutionDesc });
+    return log;
   }
 
   private async getActiveOrLatestQueueLog() {

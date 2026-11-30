@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useSearchParams } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import { api, getApiUrl, getAccessToken } from '../lib/api';
 
@@ -49,6 +49,9 @@ export interface AuditResponse {
 }
 
 export function TelephonyAuditPage() {
+  const [searchParams] = useSearchParams();
+  const initialFilter = searchParams.get('status') || searchParams.get('filter') || 'ALL';
+
   const [data, setData] = useState<AuditResponse>({
     calls: [],
     totalCount: 0,
@@ -65,7 +68,7 @@ export function TelephonyAuditPage() {
   });
 
   const [loading, setLoading] = useState(true);
-  const [filterStatus, setFilterStatus] = useState<string>('ALL');
+  const [filterStatus, setFilterStatus] = useState<string>(initialFilter);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [dateRange, setDateRange] = useState<'today' | 'week' | 'all'>('all');
   const [selectedCall, setSelectedCall] = useState<CallAuditItem | null>(null);
@@ -145,7 +148,49 @@ export function TelephonyAuditPage() {
     });
   }
 
-  function getStatusBadge(status: string) {
+  function getStatusBadge(status: string, outcome?: string | null) {
+    // Casos específicos de Standby / Desvíos a Celular
+    if (outcome === 'INSUFFICIENT_FUNDS') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-500/40 animate-pulse">
+          <span className="h-2 w-2 rounded-full bg-rose-600" />
+          ⚠️ Sin Saldo Troncal (SIP 402)
+        </span>
+      );
+    }
+    if (outcome === 'ADVISOR_REJECTED') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30">
+          <span className="h-2 w-2 rounded-full bg-rose-500" />
+          🚫 Rechazada por Asesor (dio ocupado/colgó)
+        </span>
+      );
+    }
+    if (outcome === 'CLIENT_ABANDONED') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30">
+          <span className="h-2 w-2 rounded-full bg-amber-500" />
+          📵 Cliente Canceló / Colgó Primero
+        </span>
+      );
+    }
+    if (outcome === 'NO_ANSWER_TIMEOUT') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-orange-50 dark:bg-orange-500/15 text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-500/30">
+          <span className="h-2 w-2 rounded-full bg-orange-500" />
+          ⏱️ No Contestó (Timeout 25s)
+        </span>
+      );
+    }
+    if (outcome === 'ADVISOR_ANSWERED') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
+          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          📞 Atendida en Celular
+        </span>
+      );
+    }
+
     switch (status) {
       case 'COMPLETED':
         return (
@@ -192,6 +237,7 @@ export function TelephonyAuditPage() {
   }
 
   const { metrics, calls } = data;
+  const hasInsufficientFunds = calls.some((c) => c.outcome === 'INSUFFICIENT_FUNDS');
 
   return (
     <div className="min-h-full bg-slate-100 dark:bg-[#0a131f] text-slate-800 dark:text-[#E0F7FA] p-6 space-y-6 transition-colors duration-200">
@@ -210,7 +256,7 @@ export function TelephonyAuditPage() {
                 </span>
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Historial completo de llamadas entrantes, asesores que atendieron o rechazaron y tiempos de espera.
+                Historial completo de llamadas entrantes, colas web, desvíos a celular Standby y diagnósticos de troncal.
               </p>
             </div>
           </div>
@@ -229,6 +275,21 @@ export function TelephonyAuditPage() {
           </div>
         </div>
       </div>
+
+      {/* ALERTA DE SALDO INSUFICIENTE O ERROR DE TRONCAL */}
+      {hasInsufficientFunds && (
+        <div className="rounded-2xl bg-rose-500/15 border-2 border-rose-500/40 p-4 text-rose-800 dark:text-rose-200 flex items-start gap-3 shadow-md animate-pulse">
+          <span className="text-2xl">⚠️</span>
+          <div className="flex-1">
+            <h4 className="text-sm font-black uppercase tracking-wider text-rose-700 dark:text-rose-300">
+              Alerta de Troncal: Llamadas fallidas por falta de saldo o congestión en Zadarma
+            </h4>
+            <p className="text-xs text-rose-700/90 dark:text-rose-300/90 mt-0.5 leading-relaxed">
+              Asterisk detectó llamadas rechazadas hacia teléfonos celulares de guardia por saldo insuficiente (SIP 402) o congestión en la troncal Zadarma. Por favor recarga el saldo en tu panel de Zadarma para garantizar los desvíos fuera de horario.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* 2. TARJETAS DE MÉTRICAS (KPIs) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -280,10 +341,12 @@ export function TelephonyAuditPage() {
         <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
           {[
             { id: 'ALL', label: 'Todas' },
+            { id: 'STANDBY', label: '📱 Desvíos Celular (Standby)' },
             { id: 'ANSWERED', label: '✅ Atendidas' },
             { id: 'IN_QUEUE', label: '⏳ En Espera' },
             { id: 'REJECTED', label: '🚫 Rechazadas' },
             { id: 'MISSED', label: '📵 No Contestadas' },
+            { id: 'INSUFFICIENT_FUNDS', label: '⚠️ Sin Saldo Zadarma' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -356,10 +419,10 @@ export function TelephonyAuditPage() {
           <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
             <thead className="bg-slate-50 dark:bg-white/5 text-[11px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-white/10">
               <tr>
-                <th className="py-3 px-4">Estado</th>
+                <th className="py-3 px-4">Estado / Resolución</th>
                 <th className="py-3 px-4">Cliente / Solicitante</th>
                 <th className="py-3 px-4">Clínica / Entidad</th>
-                <th className="py-3 px-4">Asesor Asignado</th>
+                <th className="py-3 px-4">Asesor / Teléfono Desvío</th>
                 <th className="py-3 px-4">Espera en Cola</th>
                 <th className="py-3 px-4">Duración</th>
                 <th className="py-3 px-4">Fecha y Hora</th>
@@ -383,11 +446,26 @@ export function TelephonyAuditPage() {
                 calls.map((call) => (
                   <tr key={call.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.02] transition">
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      {getStatusBadge(call.status)}
+                      {getStatusBadge(call.status, call.outcome)}
+                      {call.notes && (
+                        <div
+                          className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 max-w-xs truncate"
+                          title={call.notes}
+                        >
+                          ℹ️ {call.notes}
+                        </div>
+                      )}
                     </td>
 
                     <td className="py-3.5 px-4">
-                      <div className="font-bold text-slate-900 dark:text-white text-sm">{call.clientName}</div>
+                      <div className="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-1.5">
+                        <span>{call.clientName}</span>
+                        {call.callId?.startsWith('standby-') && (
+                          <span className="text-[10px] bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 px-1.5 py-0.2 rounded font-mono font-bold">
+                            STANDBY
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
                         {call.clientPhone ? `📞 ${call.clientPhone}` : 'Sin teléfono'}
                       </div>
@@ -408,11 +486,15 @@ export function TelephonyAuditPage() {
                         <div>
                           <span className="font-bold text-slate-800 dark:text-slate-200">{call.advisorName}</span>
                           <span className="ml-1.5 text-[10px] font-mono text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-white/5 px-1.5 py-0.5 rounded border border-slate-200 dark:border-white/10">
-                            Ext. {call.advisorExten || '101'}
+                            {call.advisorExten?.startsWith('+') || call.advisorExten?.length === 10
+                              ? `📱 ${call.advisorExten}`
+                              : `Ext. ${call.advisorExten || '101'}`}
                           </span>
                         </div>
                       ) : call.status === 'REJECTED' ? (
-                        <span className="text-rose-600 dark:text-rose-400 font-bold text-[11px]">Rechazó: {call.advisorName || `Ext. ${call.advisorExten || '101'}`}</span>
+                        <span className="text-rose-600 dark:text-rose-400 font-bold text-[11px]">
+                          Rechazó: {call.advisorName || `Ext. ${call.advisorExten || '101'}`}
+                        </span>
                       ) : (
                         <span className="text-slate-400 italic">Sin asesor</span>
                       )}
@@ -480,6 +562,16 @@ export function TelephonyAuditPage() {
               </button>
             </div>
 
+            {/* Diagnóstico si existe nota explicativa */}
+            {selectedCall.notes && (
+              <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+                <span className="font-bold flex items-center gap-1.5 uppercase text-[10px] tracking-wider text-amber-700 dark:text-amber-400">
+                  <span>ℹ️ Diagnóstico y Resolución del Enrutamiento</span>
+                </span>
+                <p className="font-medium leading-relaxed">{selectedCall.notes}</p>
+              </div>
+            )}
+
             {/* Ficha Resumen de la Llamada */}
             <div className="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
               <div>
@@ -494,19 +586,19 @@ export function TelephonyAuditPage() {
 
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block mb-0.5">Estado Final</span>
-                <div>{getStatusBadge(selectedCall.status)}</div>
+                <div>{getStatusBadge(selectedCall.status, selectedCall.outcome)}</div>
               </div>
 
               <div>
-                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block mb-0.5">Asesor Asignado</span>
+                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block mb-0.5">Asesor / Destino</span>
                 <span className="font-bold text-slate-900 dark:text-white">
                   {selectedCall.advisorName || 'Sin respuesta'}
-                  {selectedCall.advisorExten && ` (Ext. ${selectedCall.advisorExten})`}
+                  {selectedCall.advisorExten && ` (${selectedCall.advisorExten})`}
                 </span>
               </div>
 
               <div>
-                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block mb-0.5">Tiempo en Cola</span>
+                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block mb-0.5">Tiempo en Espera/Timbrado</span>
                 <span className="font-mono font-bold text-amber-600 dark:text-amber-300">{formatTime(selectedCall.waitTimeSec)}</span>
               </div>
 
@@ -556,7 +648,7 @@ export function TelephonyAuditPage() {
                             }
                           >
                             {ev.type === 'INITIATED' && '📲 Llamada Iniciada'}
-                            {ev.type === 'RINGING' && '🔔 Timbrando en Central'}
+                            {ev.type === 'RINGING' && '🔔 Timbrando en Central / Celular'}
                             {ev.type === 'ANSWERED' && '📞 Llamada Contestada'}
                             {ev.type === 'REJECTED' && '🚫 Llamada Rechazada'}
                             {ev.type === 'ABANDONED' && '📵 Llamada Abandonada (Sin respuesta)'}

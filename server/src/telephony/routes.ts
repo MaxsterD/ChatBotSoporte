@@ -1,3 +1,4 @@
+import { prisma } from '../db';
 import type { FastifyPluginAsync } from 'fastify';
 import { amiService } from './amiService';
 import { getIo } from '../realtime/io';
@@ -203,6 +204,65 @@ export const telephonyRoutes: FastifyPluginAsync = async (app) => {
       return reply.send(res);
     } catch (err: any) {
       return reply.code(500).send({ error: err.message || 'Error guardando configuración standby' });
+    }
+  });
+
+    // Auditoría en vivo de llamadas de Guardia Standby a celulares
+  app.post('/standby-audit', async (req, reply) => {
+    try {
+      const data = parseBody(req.body);
+      const log = await telephonyAuditService.recordStandbyCall(data);
+      return reply.send({ ok: true, log });
+    } catch (err: any) {
+      app.log.error(err, 'Error procesando auditoría standby');
+      return reply.code(500).send({ error: err.message || 'Error procesando auditoría standby' });
+    }
+  });
+
+  // Consultar historial directo de llamadas a celular standby
+  app.get('/standby-calls', async (_req, reply) => {
+    try {
+      const logs = await prisma.callAuditLog.findMany({
+        where: {
+          OR: [
+            { advisorExten: { startsWith: '+' } },
+            { advisorName: { contains: 'Guardia' } },
+            { outcome: { in: ['ADVISOR_REJECTED', 'INSUFFICIENT_FUNDS'] } },
+          ],
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 30,
+      });
+      return reply.send({ ok: true, calls: logs });
+    } catch (err: any) {
+      return reply.code(500).send({ error: err.message });
+    }
+  });
+
+  // Consultar saldo de Zadarma si existen credenciales API en env
+  app.get('/standby-balance', async (_req, reply) => {
+    try {
+      const key = process.env.ZADARMA_API_KEY || '';
+      const secret = process.env.ZADARMA_API_SECRET || '';
+      if (!key || !secret) {
+        return reply.send({
+          configured: false,
+          message: 'Sin claves API de Zadarma configuradas en el servidor.',
+        });
+      }
+      const crypto = await import('crypto');
+      const paramsMd5 = crypto.createHash('md5').update('').digest('hex');
+      const signString = `/v1/info/balance/${paramsMd5}`;
+      const signature = crypto.createHmac('sha1', secret).update(signString).digest('base64');
+      const authHeader = `${key}:${signature}`;
+
+      const res = await fetch('https://api.zadarma.com/v1/info/balance/', {
+        headers: { Authorization: authHeader },
+      });
+      const data = (await res.json()) as Record<string, any>;
+      return reply.send({ configured: true, ...data });
+    } catch (err: any) {
+      return reply.send({ configured: false, error: err.message });
     }
   });
 

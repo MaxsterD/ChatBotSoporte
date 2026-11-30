@@ -136,6 +136,18 @@ export function TelephonyPage() {
   const [savingStandby, setSavingStandby] = useState<boolean>(false);
   const [testingCall, setTestingCall] = useState<boolean>(false);
   const [standbyStatusMsg, setStandbyStatusMsg] = useState<string>('');
+  const [recentStandbyCalls, setRecentStandbyCalls] = useState<any[]>([]);
+
+  const loadRecentStandbyCalls = async () => {
+    try {
+      const res = await api<{ ok: boolean; calls: any[] }>('/api/telephony/standby-calls');
+      if (res && res.calls) {
+        setRecentStandbyCalls(res.calls.slice(0, 3));
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   const loadStandbyConfig = async () => {
     
@@ -153,6 +165,7 @@ export function TelephonyPage() {
 
   useEffect(() => {
     loadStandbyConfig();
+    loadRecentStandbyCalls();
   }, []);
 
   const handleSaveStandby = async (e?: React.FormEvent) => {
@@ -228,6 +241,10 @@ export function TelephonyPage() {
       if (state && state.timestamp) {
         setLocalState(state);
       }
+    });
+
+    socket.on('telephony:audit_update', () => {
+      loadRecentStandbyCalls();
     });
 
     return () => {
@@ -891,7 +908,7 @@ export function TelephonyPage() {
 
       
       {/* TARJETA DINÁMICA DE GUARDIA Y TURNO STANDBY SEMANAL */}
-      <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/5 via-slate-50 to-white dark:from-amber-950/20 dark:via-[#001726] dark:to-[#00121d] p-5 shadow-xs">
+      <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/5 via-slate-50 to-white dark:from-amber-950/20 dark:via-[#001726] dark:to-[#00121d] p-5 shadow-xs space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 text-2xl border border-amber-500/20">
@@ -963,6 +980,84 @@ export function TelephonyPage() {
             </button>
           </div>
         </div>
+
+        {/* ALERTA DE SIN SALDO O CONGESTIÓN */}
+        {recentStandbyCalls.some((c) => c.outcome === 'INSUFFICIENT_FUNDS') && (
+          <div className="rounded-xl bg-rose-500/15 border border-rose-500/30 p-3 text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-base">⚠️</span>
+              <span>¡Atención! La última llamada falló por saldo insuficiente en Zadarma (SIP 402). Por favor recarga el saldo de la troncal.</span>
+            </div>
+            <NavLink
+              to="/telefonia/auditoria?status=STANDBY"
+              className="underline text-rose-800 dark:text-rose-200 hover:text-rose-900"
+            >
+              Ver Log
+            </NavLink>
+          </div>
+        )}
+
+        {/* ÚLTIMOS DESVÍOS A CELULAR AUDITADOS */}
+        {recentStandbyCalls.length > 0 && (
+          <div className="pt-3 border-t border-slate-200/60 dark:border-white/5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <span>📋</span>
+                <span>Últimos Desvíos a Celular Auditados (¿Quién colgó / atendió?)</span>
+              </span>
+              <NavLink
+                to="/telefonia/auditoria?status=STANDBY"
+                className="text-xs font-bold text-[#06a1b9] hover:underline"
+              >
+                Ver todos en Auditoría →
+              </NavLink>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              {recentStandbyCalls.map((c) => {
+                let badgeColor = 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-white/5 dark:text-slate-300 dark:border-white/10';
+                let label = c.outcome;
+                if (c.outcome === 'ADVISOR_REJECTED') {
+                  badgeColor = 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-400 dark:border-rose-500/30';
+                  label = '🚫 Rechazó Asesor en Celular';
+                } else if (c.outcome === 'CLIENT_ABANDONED') {
+                  badgeColor = 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/30';
+                  label = '📵 Cliente Colgó Primero';
+                } else if (c.outcome === 'NO_ANSWER_TIMEOUT') {
+                  badgeColor = 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-500/15 dark:text-orange-400 dark:border-orange-500/30';
+                  label = '⏱️ No Contestó (Timeout)';
+                } else if (c.outcome === 'INSUFFICIENT_FUNDS') {
+                  badgeColor = 'bg-rose-500/20 text-rose-700 border-rose-500/40 dark:text-rose-400 animate-pulse';
+                  label = '⚠️ Sin Saldo Zadarma';
+                } else if (c.outcome === 'ADVISOR_ANSWERED' || c.status === 'ANSWERED') {
+                  badgeColor = 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30';
+                  label = `📞 Contestada (${c.durationSec || 0}s)`;
+                }
+
+                return (
+                  <div
+                    key={c.id}
+                    className="rounded-xl bg-white/70 dark:bg-white/5 border border-slate-200/80 dark:border-white/5 p-2.5 text-xs shadow-2xs space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeColor}`}>
+                        {label}
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-400">
+                        {new Date(c.startedAt || c.createdAt).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+                    <div className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                      {c.clientName}
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate" title={c.notes || ''}>
+                      {c.notes || `${c.advisorName} (${c.advisorExten})`}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
 
