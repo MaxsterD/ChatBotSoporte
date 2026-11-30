@@ -95,7 +95,7 @@ export function ClientsPage() {
           <div className="leading-relaxed">
             <span className="font-bold">Privacidad y Configuración Administrativa:</span>
             <p className="mt-0.5 text-sky-800 dark:text-sky-300">
-              Los clientes en la app móvil <strong>nunca ven ni seleccionan estos entornos</strong>. Al asignar aquí una clínica (*ej. Clínica Santa María*), sus conversaciones se vincularán de forma transparente con la base de datos y fuentes configuradas, activando el Copiloto IA para los consultores cuando el caso escale.
+              Los clientes en la app móvil <strong>nunca ven ni seleccionan estos entornos</strong>. Al asignar aquí una clínica (*ej. Clínica Santa María*), sus conversaciones se vincularán de forma transparente con la base de datos y fuentes configuradas, activando las herramientas de diagnóstico técnico para los consultores cuando el caso escale.
             </p>
           </div>
         </div>

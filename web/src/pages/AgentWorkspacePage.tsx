@@ -687,7 +687,7 @@ export function AgentWorkspacePage() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Copiloto senior para resolución técnica, análisis de código, consultas SQL y diagnóstico por imágenes.
+                Asistente técnico especializado para diagnóstico, consultas SQL y análisis de incidentes de software.
               </p>
             </div>
           </div>
@@ -952,7 +952,7 @@ export function AgentWorkspacePage() {
                                         <button
                                           type="button"
                                           onClick={() => handlePromptAiToRestructurePlan(message.planAction?.title)}
-                                          title="Pedir a la IA que reestructure el plan con cambios"
+                                          title="Reestructurar el plan de trabajo con ajustes"
                                           className="inline-flex items-center gap-1 rounded-md border border-[#06a1b9]/40 bg-[#06a1b9]/15 px-2 py-0.5 text-[10px] font-semibold text-[#006064] dark:text-[#80deea] hover:bg-[#06a1b9]/25 transition cursor-pointer"
                                         >
                                           <RefreshIcon width={11} height={11} className="text-[#06a1b9]" />
@@ -1164,7 +1164,7 @@ export function AgentWorkspacePage() {
 
               {activeMode === 'PLAN' ? (
                 <span className="text-[10.5px] text-[#06a1b9] dark:text-[#80deea] font-medium flex items-center gap-1">
-                  ⚡ Modo /plan activo: La IA estructurará un Artifact de Plan con pasos y botón Build para {activeSession?.environmentName}.
+                  Modo Plan de Trabajo activo: Estructuración de pasos y acciones de soporte para {activeSession?.environmentName}.
                 </span>
               ) : (
                 <span className="text-[10.5px] text-slate-400">

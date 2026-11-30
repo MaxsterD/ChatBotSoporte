@@ -273,10 +273,10 @@ export function Conversation({
                   ? 'border-[#06a1b9] bg-[#e0f7fa]/60 text-[#006064] dark:bg-[#006064]/40 dark:text-[#80deea]'
                   : 'border-slate-200 dark:border-[#1c2f48] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#16253b]'
               }`}
-              title="Copiloto IA de Entorno"
+              title="Panel de Diagnóstico de Entorno"
             >
               <SparkIcon width={13} height={13} className="text-[#06a1b9] dark:text-[#80deea]" />
-              <span>Copiloto ({chat.environment.name})</span>
+              <span>Diagnóstico ({chat.environment.name})</span>
             </button>
           )}
           <button

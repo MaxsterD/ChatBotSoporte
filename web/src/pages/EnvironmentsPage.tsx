@@ -342,7 +342,7 @@ export function EnvironmentsPage() {
               Gestión de Entornos
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Configuración de base de datos SQL Server y código fuente para soporte con copiloto IA.
+              Configuración de base de datos SQL Server y código fuente para soporte y diagnóstico técnico.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -504,7 +504,7 @@ export function EnvironmentsPage() {
             <ServerIcon width={40} height={40} className="mx-auto text-slate-300 dark:text-slate-600 mb-3" />
             <h2 className="text-sm font-bold text-slate-800 dark:text-[#b2ebf2]">No hay entornos configurados</h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-              Configura un entorno (ej. Clínica Santa María) con su base de datos y ruta de fuentes para que el copiloto IA asista a los consultores.
+              Configura un entorno (ej. Clínica Santa María) con su base de datos y ruta de fuentes para que el sistema de diagnóstico asista a los consultores.
             </p>
             {isAdmin && (
               <button
@@ -669,7 +669,7 @@ export function EnvironmentsPage() {
               {editingEnv ? `Editar entorno: ${editingEnv.name}` : 'Nuevo Entorno de Institución'}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-              Configura los accesos para que la IA se conecte directamente a la BD y fuentes de esta clínica.
+              Configura los accesos para la conexión directa a la BD y fuentes de esta clínica.
             </p>
 
             {formError && (

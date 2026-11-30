@@ -12,7 +12,7 @@ export function StatusPill({ status, queuePosition, consultantName }: StatusPill
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#06a1b9]/15 text-[#00838f] dark:bg-[#06a1b9]/25 dark:text-[#80deea] border border-[#06a1b9]/30">
           <span className="w-1.5 h-1.5 rounded-full bg-[#06a1b9] animate-pulse"></span>
-          Agente Sisma
+          Asistente Virtual
         </span>
       );
     case 'WAITING':

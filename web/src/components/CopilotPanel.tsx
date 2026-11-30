@@ -117,7 +117,7 @@ export function CopilotPanel({
             </span>
             <div>
               <h2 className="text-xs font-bold text-slate-900 dark:text-[#b2ebf2] flex items-center gap-1.5">
-                Copiloto IA
+                Diagnóstico de Entorno
                 <span className="rounded bg-[#06a1b9]/20 border border-[#06a1b9]/40 px-1.5 py-0.2 text-[9px] font-bold text-[#006064] dark:text-[#80deea]">
                   CONECTADO
                 </span>
@@ -175,7 +175,7 @@ export function CopilotPanel({
                 className={`flex flex-col gap-1 ${isCopilot ? 'items-start' : 'items-end'}`}
               >
                 <div className="flex items-center gap-1.5 text-[10px] text-slate-400 px-1">
-                  <span>{isCopilot ? 'Copiloto IA' : turn.authorName || 'Consultor'}</span>
+                  <span>{isCopilot ? 'Asistente de Diagnóstico' : turn.authorName || 'Consultor'}</span>
                   <span>·</span>
                   <span>{formatTime(turn.createdAt)}</span>
                 </div>
@@ -284,7 +284,7 @@ export function CopilotPanel({
             value={text}
             onChange={(e) => setText(e.target.value)}
             disabled={sending}
-            placeholder="Instruir a la IA (ej. 'Procede pero no toques X')..."
+            placeholder="Instruir directriz técnica o consulta (ej. 'Revisar tabla de admisiones')..."
             className="flex-1 bg-transparent text-xs text-slate-800 dark:text-[#e0f7fa] placeholder-slate-400 outline-hidden"
           />
           <button

@@ -56,7 +56,16 @@ export const SearchIcon = (props: IconProps) => (
 
 export const SparkIcon = (props: IconProps) => (
   <svg {...base} {...props}>
-    <path d="M12 3v4M12 17v4M4.5 7.5l2.8 2.8M16.7 13.7l2.8 2.8M3 12h4M17 12h4M4.5 16.5l2.8-2.8M16.7 10.3l2.8-2.8" />
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="m9 8 4 4-4 4" />
+    <path d="M15 16h2" />
+  </svg>
+);
+
+export const SupportHeadsetIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+    <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
   </svg>
 );
 
@@ -180,11 +189,8 @@ export const SettingsIcon = (props: IconProps) => (
 
 export const BotIcon = (props: IconProps) => (
   <svg {...base} {...props}>
-    <rect x="3" y="11" width="18" height="10" rx="2" />
-    <circle cx="12" cy="5" r="2" />
-    <path d="M12 7v4" />
-    <line x1="8" y1="16" x2="8.01" y2="16" />
-    <line x1="16" y1="16" x2="16.01" y2="16" />
+    <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+    <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
   </svg>
 );
 

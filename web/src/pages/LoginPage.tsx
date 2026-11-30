@@ -59,19 +59,19 @@ export function LoginPage() {
         <div className="relative max-w-md">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-[#b2ebf2] ring-1 ring-white/15">
             <SparkIcon width={13} height={13} />
-            Agente IA SismaSalud + Consultores Expertos
+            Mesa de Ayuda SismaSalud · Soporte Especializado
           </span>
           <h1 className="mt-5 text-3xl font-bold leading-tight">
             Todas las conversaciones de soporte hospitalario en un solo lugar.
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-slate-300">
-            Monitorea en tiempo real lo que el agente responde a los usuarios, toma el caso cuando se requiera y accede de inmediato al análisis técnico del incidente.
+            Monitorea en tiempo real la atención a los usuarios, toma el caso cuando se requiera y accede de inmediato al análisis técnico del incidente.
           </p>
           <ul className="mt-6 space-y-2.5 text-[13px] text-slate-200">
             {[
               'Bandeja en tiempo real de citas, RIPS, facturación y farmacia',
               'Cola de espera con prioridad y tiempo transcurrido',
-              'Análisis confidencial del agente para los consultores',
+              'Análisis y diagnóstico técnico previo del incidente',
               'Intervención humana inmediata y notas internas privadas',
             ].map((item) => (
               <li key={item} className="flex items-start gap-2">

@@ -277,7 +277,7 @@ export function ChatDetailPage({ chatId, onBack }: ChatDetailPageProps) {
                   {!isMe && (
                     <Avatar
                       variant={isBot ? 'bot' : 'consultant'}
-                      name={isBot ? 'Bot' : detail.chat.consultant?.name || 'Consultor'}
+                      name={isBot ? 'Asistente' : detail.chat.consultant?.name || 'Consultor'}
                       size="sm"
                     />
                   )}
@@ -291,7 +291,7 @@ export function ChatDetailPage({ chatId, onBack }: ChatDetailPageProps) {
                   >
                     {!isMe && (
                       <div className="text-[11px] font-bold text-[#06a1b9] dark:text-[#80deea] mb-1">
-                        {isBot ? 'Agente SismaSalud' : detail.chat.consultant?.name || 'Consultor Sisma'}
+                        {isBot ? 'Asistente SismaSalud' : detail.chat.consultant?.name || 'Consultor Sisma'}
                       </div>
                     )}
 

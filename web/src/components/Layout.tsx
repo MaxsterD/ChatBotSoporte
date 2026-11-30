@@ -108,7 +108,7 @@ function LayoutContent() {
 
           <NavLink to="/agente" className={navClass}>
             <BotIcon />
-            Agente
+            Asistente Técnico
           </NavLink>
 
           {user?.role === 'ADMIN' && (
@@ -153,7 +153,7 @@ function LayoutContent() {
         {/* Estado Agente Sisma y WebSocket */}
         <div className="mt-4 rounded-xl bg-white/5 border border-white/10 p-3 text-[11px] text-slate-300 space-y-1.5">
           <div className="flex items-center justify-between">
-            <span>Agente Sisma</span>
+            <span>Asistente Sisma</span>
             <span className="flex items-center gap-1 font-semibold text-[#a5c31c]">
               <span className="h-2 w-2 rounded-full bg-[#a5c31c] animate-pulse" />
               {stats.agent.mode}
