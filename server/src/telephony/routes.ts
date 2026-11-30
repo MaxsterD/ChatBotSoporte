@@ -46,6 +46,21 @@ export const telephonyRoutes: FastifyPluginAsync = async (app) => {
     }
   });
 
+  // Originar llamada saliente a celular o cliente
+  app.post('/outbound-call', async (req, reply) => {
+    const { phone, advisorExten } = parseBody(req.body);
+    if (!phone) {
+      return reply.code(400).send({ error: 'Falta parámetro phone' });
+    }
+    try {
+      const res = await amiService.outboundCall(phone, advisorExten || '101');
+      return reply.send(res);
+    } catch (err: any) {
+      app.log.error(err, 'Error en /outbound-call');
+      return reply.code(500).send({ error: err.message || 'Error al originar llamada saliente' });
+    }
+  });
+
   // Pausar / Despausar en Cola
   app.post('/pause', async (req, reply) => {
     const { exten, paused } = parseBody(req.body);

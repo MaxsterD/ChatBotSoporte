@@ -49,19 +49,19 @@ export function FloatingDialer() {
     setStatusMsg('');
     setIsCalling(true);
 
-    // 1. Si el Webphone está registrado en el navegador, llamar directo por WebRTC
+    // 1. Si el Webphone está registrado en el navegador, intentar llamar directo por WebRTC
     if (isRegistered && makeCall) {
       try {
         await makeCall(cleanNum, clientNameInput || `Cliente (+57 ${cleanNum})`);
+        return;
       } catch (err: any) {
-        setStatusMsg('Error al conectar Webphone: ' + (err.message || 'Error'));
-        setIsCalling(false);
+        console.warn('WebRTC makeCall error, intentando vía troncal:', err);
       }
-      return;
     }
 
-    // 2. Fallback de llamada vía Asterisk Trunk Zadarma
+    // 2. Fallback de llamada directa vía Asterisk / Zadarma
     try {
+      setStatusMsg(`📞 Conectando con ${cleanNum}...`);
       const res = await api<{ ok: boolean; message?: string }>('/api/telephony/outbound-call', {
         method: 'POST',
         body: {
@@ -71,7 +71,7 @@ export function FloatingDialer() {
         },
       });
       if (res && res.ok) {
-        setStatusMsg(`📞 Llamando a ${cleanNum} vía Zadarma. Contestando en tu extensión...`);
+        setStatusMsg(`📞 Llamando a ${cleanNum}. Timbrando en tu teléfono/extensión...`);
       } else {
         setStatusMsg('No se pudo originar la llamada.');
         setIsCalling(false);

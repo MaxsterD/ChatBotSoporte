@@ -674,11 +674,12 @@ export function WebphoneProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const wsHost = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-        ? 'soporte.factorres.com'
-        : window.location.host;
-
-      const targetUri = `sip:${cleanNum}@${wsHost}`;
+      // Normalizar número a 10 dígitos para celular Colombia (ej: 3005311205)
+      let dialedNum = cleanNum;
+      if (dialedNum.length === 12 && dialedNum.startsWith('57')) {
+        dialedNum = dialedNum.substring(2);
+      }
+      const targetUri = `sip:${dialedNum}@192.155.95.48`;
       const options = {
         mediaStream: stream,
         mediaConstraints: { audio: true, video: false },
@@ -687,12 +688,13 @@ export function WebphoneProvider({ children }: { children: ReactNode }) {
         },
       };
 
+      console.log(`[Webphone] Iniciando llamada WebRTC saliente hacia ${targetUri}...`);
       const session = phoneRef.current.call(targetUri, options);
       currentSessionRef.current = session;
 
       setActiveCall({
-        callerNum: cleanNum,
-        callerName: targetName || `Cliente (+57 ${cleanNum})`,
+        callerNum: dialedNum,
+        callerName: targetName || `Cliente (+57 ${dialedNum})`,
         duration: 0,
         isMuted: false,
       });
@@ -704,9 +706,18 @@ export function WebphoneProvider({ children }: { children: ReactNode }) {
         }
       });
 
-      session.on('ended', () => cleanupCall('OUTBOUND_ENDED'));
+      session.on('progress', () => {
+        console.log('[Webphone] Llamada saliente en progreso (timbrando en destino)...');
+      });
+      session.on('confirmed', () => {
+        console.log('[Webphone] Llamada saliente contestada con éxito');
+      });
+      session.on('ended', () => {
+        console.log('[Webphone] Llamada saliente terminada');
+        cleanupCall('OUTBOUND_ENDED');
+      });
       session.on('failed', (e: any) => {
-        console.warn('[Webphone] Llamada saliente falló:', e);
+        console.warn('[Webphone] Llamada saliente falló:', e?.cause, e);
         cleanupCall('OUTBOUND_FAILED');
       });
     } catch (err: any) {

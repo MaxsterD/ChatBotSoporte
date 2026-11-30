@@ -254,6 +254,13 @@ class AmiService {
     });
   }
 
+  public async outboundCall(phone: string, advisorExten: string = '101') {
+    return this.callLinode('outbound_call', {
+      phone,
+      advisor: advisorExten,
+    });
+  }
+
   public async testStandbyCall(phone: string) {
     return this.callLinode('standby_config', { sub: 'test_call', phone });
   }
