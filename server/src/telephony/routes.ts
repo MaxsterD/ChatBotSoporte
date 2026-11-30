@@ -266,6 +266,50 @@ export const telephonyRoutes: FastifyPluginAsync = async (app) => {
     }
   });
 
+  // Guardar credenciales de API Zadarma para saldo en vivo
+  app.post('/standby-balance-keys', async (req, reply) => {
+    try {
+      const { apiKey, apiSecret } = parseBody(req.body);
+      if (!apiKey || !apiSecret) {
+        return reply.code(400).send({ error: 'Faltan apiKey o apiSecret' });
+      }
+      const k = String(apiKey).trim();
+      const s = String(apiSecret).trim();
+      process.env.ZADARMA_API_KEY = k;
+      process.env.ZADARMA_API_SECRET = s;
+
+      const fs = await import('fs');
+      const path = await import('path');
+      const envPath = path.resolve(__dirname, '../../../.env');
+      let envContent = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : '';
+      if (envContent.includes('ZADARMA_API_KEY=')) {
+        envContent = envContent.replace(/ZADARMA_API_KEY=.*/g, `ZADARMA_API_KEY=${k}`);
+      } else {
+        envContent += `\nZADARMA_API_KEY=${k}`;
+      }
+      if (envContent.includes('ZADARMA_API_SECRET=')) {
+        envContent = envContent.replace(/ZADARMA_API_SECRET=.*/g, `ZADARMA_API_SECRET=${s}`);
+      } else {
+        envContent += `\nZADARMA_API_SECRET=${s}`;
+      }
+      fs.writeFileSync(envPath, envContent, 'utf8');
+
+      const crypto = await import('crypto');
+      const paramsMd5 = crypto.createHash('md5').update('').digest('hex');
+      const signString = `/v1/info/balance/${paramsMd5}`;
+      const signature = crypto.createHmac('sha1', s).update(signString).digest('base64');
+      const authHeader = `${k}:${signature}`;
+
+      const res = await fetch('https://api.zadarma.com/v1/info/balance/', {
+        headers: { Authorization: authHeader },
+      });
+      const data = (await res.json()) as Record<string, any>;
+      return reply.send({ ok: true, configured: true, ...data });
+    } catch (err: any) {
+      return reply.code(500).send({ error: err.message });
+    }
+  });
+
   // Probar llamada a celular de guardia
   app.post('/standby-test-call', async (req, reply) => {
     try {

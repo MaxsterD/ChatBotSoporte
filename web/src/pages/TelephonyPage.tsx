@@ -137,6 +137,44 @@ export function TelephonyPage() {
   const [testingCall, setTestingCall] = useState<boolean>(false);
   const [standbyStatusMsg, setStandbyStatusMsg] = useState<string>('');
   const [recentStandbyCalls, setRecentStandbyCalls] = useState<any[]>([]);
+  const [balanceData, setBalanceData] = useState<{ configured: boolean; balance?: number; currency?: string; message?: string } | null>(null);
+  const [showZadarmaKeyInputs, setShowZadarmaKeyInputs] = useState(false);
+  const [zadarmaApiKey, setZadarmaApiKey] = useState('');
+  const [zadarmaApiSecret, setZadarmaApiSecret] = useState('');
+  const [savingKeys, setSavingKeys] = useState(false);
+  const [keysMsg, setKeysMsg] = useState('');
+
+  const loadBalance = async () => {
+    try {
+      const res = await api<{ configured: boolean; balance?: number; currency?: string; message?: string }>('/api/telephony/standby-balance');
+      if (res) setBalanceData(res);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleSaveZadarmaKeys = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!zadarmaApiKey || !zadarmaApiSecret) return;
+    setSavingKeys(true);
+    setKeysMsg('');
+    try {
+      const res = await api<any>('/api/telephony/standby-balance-keys', {
+        method: 'POST',
+        body: { apiKey: zadarmaApiKey, apiSecret: zadarmaApiSecret },
+      });
+      if (res && res.balance !== undefined) {
+        setBalanceData(res);
+        setKeysMsg(`✓ Conectado exitosamente con Zadarma. Saldo: $${res.balance} ${res.currency || 'USD'}`);
+      } else {
+        setKeysMsg('Claves guardadas, pero no se pudo leer el saldo.');
+      }
+    } catch (err: any) {
+      setKeysMsg('Error conectando con Zadarma: ' + (err.message || 'Error'));
+    } finally {
+      setSavingKeys(false);
+    }
+  };
 
   const loadRecentStandbyCalls = async () => {
     try {
@@ -166,6 +204,7 @@ export function TelephonyPage() {
   useEffect(() => {
     loadStandbyConfig();
     loadRecentStandbyCalls();
+    loadBalance();
   }, []);
 
   const handleSaveStandby = async (e?: React.FormEvent) => {
@@ -654,6 +693,78 @@ export function TelephonyPage() {
                 </button>
               </div>
 
+              {/* Conexión API Zadarma para Consulta de Saldo Numérico */}
+              <div className="rounded-xl border border-slate-200 dark:border-white/10 p-3.5 space-y-2 bg-slate-50/50 dark:bg-white/[0.02]">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <span>💰 Consulta de Saldo Zadarma en Vivo</span>
+                      {balanceData?.configured && (
+                        <span className="text-[10px] bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full font-bold">
+                          Conectado (${Number(balanceData.balance || 0).toFixed(2)} {balanceData.currency})
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                      Ingresa tus llaves de API de Zadarma para visualizar el saldo en dólares en tiempo real en el monitor.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowZadarmaKeyInputs(!showZadarmaKeyInputs)}
+                    className="text-xs font-bold text-[#06a1b9] hover:underline cursor-pointer"
+                  >
+                    {showZadarmaKeyInputs ? 'Ocultar' : 'Configurar Llaves →'}
+                  </button>
+                </div>
+
+                {showZadarmaKeyInputs && (
+                  <div className="pt-3 border-t border-slate-200 dark:border-white/10 space-y-2.5">
+                    {keysMsg && (
+                      <div className="p-2 rounded-lg bg-sky-500/10 border border-sky-500/20 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                        {keysMsg}
+                      </div>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Zadarma API Key:
+                        </label>
+                        <input
+                          type="text"
+                          value={zadarmaApiKey}
+                          onChange={(e) => setZadarmaApiKey(e.target.value)}
+                          placeholder="Ej: 34a78b9c..."
+                          className="w-full rounded-lg bg-white dark:bg-[#001726] border border-slate-200 dark:border-white/20 px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#06a1b9]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Zadarma API Secret:
+                        </label>
+                        <input
+                          type="password"
+                          value={zadarmaApiSecret}
+                          onChange={(e) => setZadarmaApiSecret(e.target.value)}
+                          placeholder="••••••••••••••••"
+                          className="w-full rounded-lg bg-white dark:bg-[#001726] border border-slate-200 dark:border-white/20 px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#06a1b9]"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={handleSaveZadarmaKeys}
+                        disabled={savingKeys || !zadarmaApiKey || !zadarmaApiSecret}
+                        className="rounded-lg bg-[#06a1b9] hover:bg-[#058b9f] text-white px-3 py-1.5 text-xs font-bold transition disabled:opacity-50 cursor-pointer"
+                      >
+                        {savingKeys ? 'Conectando...' : 'Guardar y Verificar Saldo'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-white/10">
                 <button
                   type="button"
@@ -929,6 +1040,25 @@ export function TelephonyPage() {
                   <span className={`h-1.5 w-1.5 rounded-full ${standbyConfig.enabled ? 'bg-emerald-500' : 'bg-slate-400'}`} />
                   {standbyConfig.enabled ? 'Desvío a Celular Activo' : 'Solo Web'}
                 </span>
+
+                {balanceData?.configured && balanceData.balance !== undefined ? (
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
+                    Number(balanceData.balance) > 2
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                      : 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/40 animate-pulse'
+                  }`}>
+                    <span>💰 Saldo SIP:</span>
+                    <span className="font-mono font-black">${Number(balanceData.balance).toFixed(2)} {balanceData.currency || 'USD'}</span>
+                  </span>
+                ) : (
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20"
+                    title="Asterisk monitorea en vivo si Zadarma rechaza llamadas por saldo insuficiente (SIP 402)"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                    <span>Saldo SIP: Monitoreo Activo (SIP 402)</span>
+                  </span>
+                )}
               </div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white mt-0.5 flex items-center gap-2">
                 <span>Asesor de Guardia:</span>
