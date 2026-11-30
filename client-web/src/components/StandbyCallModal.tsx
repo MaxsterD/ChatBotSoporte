@@ -2,13 +2,17 @@ import { useState, useEffect, useRef } from 'react';
 import * as JsSIP from 'jssip';
 import { API_URL } from '../api';
 import { useSession } from '../context/SessionContext';
+import { useSupportSchedule } from '../hooks/useSupportSchedule';
 
 interface StandbyCallModalProps {
   isOpen: boolean;
   onClose: () => void;
+  isConventional?: boolean;
 }
 
-export function StandbyCallModal({ isOpen, onClose }: StandbyCallModalProps) {
+export function StandbyCallModal({ isOpen, onClose, isConventional }: StandbyCallModalProps) {
+  const scheduleInfo = useSupportSchedule();
+  const conventional = isConventional ?? scheduleInfo.isConventional;
   const { session } = useSession();
   const [status, setStatus] = useState<
     'idle' | 'connecting' | 'calling' | 'in_queue' | 'connected' | 'error' | 'ended'
@@ -518,7 +522,11 @@ export function StandbyCallModal({ isOpen, onClose }: StandbyCallModalProps) {
           <div className="text-center pt-8">
             <div className="h-3 w-3 rounded-full bg-emerald-500 animate-pulse mx-auto mb-3" />
             <p className="text-xs font-mono text-slate-400">
-              {status === 'in_queue' ? `En cola (Posición #${queuePosition})` : 'Llamada con soporte'} (
+              {status === 'in_queue'
+                ? `En cola (Posición #${queuePosition})`
+                : conventional
+                ? 'Llamada a Soporte'
+                : 'Llamada a Stand by'} (
               {formatTime(callDuration)})
             </p>
           </div>
@@ -568,8 +576,12 @@ export function StandbyCallModal({ isOpen, onClose }: StandbyCallModalProps) {
                 📞
               </div>
               <div>
-                <h3 className="font-bold text-sm text-slate-100">Llamada de Soporte Telefónico</h3>
-                <p className="text-xs text-slate-400">Central Telefónica SismaSalud</p>
+                <h3 className="font-bold text-sm text-slate-100">
+                  {conventional ? 'Llamada a Soporte' : 'Llamada a Stand by'}
+                </h3>
+                <p className="text-xs text-slate-400">
+                  {conventional ? 'Atención en Horario Regular' : 'Guardia de Turno Standby'}
+                </p>
               </div>
             </div>
             <button
@@ -666,7 +678,7 @@ export function StandbyCallModal({ isOpen, onClose }: StandbyCallModalProps) {
                   🗣️
                 </div>
                 <span className="rounded-full bg-emerald-500/20 px-3.5 py-0.5 text-xs font-bold text-emerald-300 border border-emerald-500/30">
-                  EN LLAMADA CON SOPORTE
+                  {conventional ? 'EN LLAMADA CON SOPORTE' : 'EN LLAMADA A STAND BY'}
                 </span>
                 <p className="text-xs text-emerald-300 font-semibold mt-1.5">
                   {answeredAdvisor

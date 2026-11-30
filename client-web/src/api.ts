@@ -140,15 +140,10 @@ async function request<T>(path: string, options: RequestOptions = {}, retry = tr
 
   if (!response.ok) {
     const error = data?.error;
-    const errorMsg =
-      typeof error === 'string'
-        ? error
-        : error?.message ?? data?.message ?? 'No se pudo completar la solicitud';
-    const errorCode = typeof error === 'object' ? error?.code : data?.code ?? 'error';
     throw new ApiError(
       response.status,
-      errorMsg,
-      errorCode,
+      error?.message ?? data?.message ?? 'No se pudo completar la solicitud',
+      error?.code ?? 'error',
     );
   }
 
@@ -207,5 +202,8 @@ export const api = {
   },
   getBusinessHours() {
     return request<{ status: BusinessHoursStatus }>('/business-hours', {}, false);
+  },
+  getTelephonyStatus() {
+    return request<any>('/api/telephony/status', {}, false);
   },
 };

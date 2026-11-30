@@ -7,6 +7,7 @@ import { StatusPill } from '../components/StatusPill';
 import { Avatar } from '../components/Avatar';
 import { StandbyCallModal } from '../components/StandbyCallModal';
 import { BusinessHoursModal } from '../components/BusinessHoursModal';
+import { useSupportSchedule } from '../hooks/useSupportSchedule';
 import { formatRelative } from '../format';
 import type { ChatSummary, BusinessHoursStatus } from '../types';
 
@@ -30,6 +31,8 @@ export function ChatListPage({ onOpenChat }: ChatListPageProps) {
   const [callModalOpen, setCallModalOpen] = useState(false);
   const [hoursModalOpen, setHoursModalOpen] = useState(false);
   const [hoursStatus, setHoursStatus] = useState<BusinessHoursStatus | null>(null);
+
+  const { isConventional, callLabel, callActionText, bannerTitle } = useSupportSchedule();
 
   const loadChats = useCallback(async () => {
     try {
@@ -81,13 +84,18 @@ export function ChatListPage({ onOpenChat }: ChatListPageProps) {
 
   return (
     <div className="flex-1 flex flex-col h-full bg-slate-50 dark:bg-[#0a131f] overflow-hidden">
-      <StandbyCallModal isOpen={callModalOpen} onClose={() => setCallModalOpen(false)} />
+      <StandbyCallModal
+        isOpen={callModalOpen}
+        onClose={() => setCallModalOpen(false)}
+        isConventional={isConventional}
+      />
       <BusinessHoursModal
         isOpen={hoursModalOpen}
         message={hoursStatus?.message}
         scheduleText={hoursStatus?.scheduleText}
         onClose={() => setHoursModalOpen(false)}
         onCallStandby={() => setCallModalOpen(true)}
+        callLabel={callLabel}
       />
 
       {/* Encabezado Superior */}
@@ -129,19 +137,27 @@ export function ChatListPage({ onOpenChat }: ChatListPageProps) {
         </div>
       </header>
 
-      {/* BANNER DESTACADO DE SOPORTE STANDBY */}
-      <div className="flex-shrink-0 bg-gradient-to-r from-emerald-600 to-teal-700 text-white px-4 py-2.5 shadow-sm">
+      {/* BANNER DINÁMICO DE SOPORTE / STANDBY */}
+      <div
+        className={`flex-shrink-0 bg-gradient-to-r ${
+          isConventional
+            ? 'from-[#002b49] via-[#06a1b9] to-[#00838f]'
+            : 'from-emerald-600 to-teal-700'
+        } text-white px-4 py-2.5 shadow-sm transition-all`}
+      >
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs">
             <span className="text-base animate-pulse">📞</span>
-            <span>¿Urgencia en la clínica? Llama directo a la guardia</span>
+            <span>{bannerTitle}</span>
           </div>
           <button
             type="button"
             onClick={() => setCallModalOpen(true)}
-            className="rounded-lg bg-white text-emerald-800 hover:bg-emerald-50 px-3 py-1 font-bold text-xs shadow-sm transition active:scale-95 cursor-pointer"
+            className={`rounded-lg bg-white ${
+              isConventional ? 'text-[#002b49] hover:bg-slate-100' : 'text-emerald-800 hover:bg-emerald-50'
+            } px-3 py-1 font-bold text-xs shadow-sm transition active:scale-95 cursor-pointer`}
           >
-            Llamar Standby
+            {callActionText}
           </button>
         </div>
       </div>
@@ -262,8 +278,10 @@ export function ChatListPage({ onOpenChat }: ChatListPageProps) {
           <button
             type="button"
             onClick={() => setCallModalOpen(true)}
-            className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg active:scale-95 transition cursor-pointer text-xl flex-shrink-0"
-            title="Llamar a Soporte Standby"
+            className={`flex h-12 w-12 items-center justify-center rounded-2xl ${
+              isConventional ? 'bg-[#06a1b9] hover:bg-[#00838f]' : 'bg-emerald-600 hover:bg-emerald-500'
+            } text-white shadow-lg active:scale-95 transition cursor-pointer text-xl flex-shrink-0`}
+            title={callLabel}
           >
             📞
           </button>

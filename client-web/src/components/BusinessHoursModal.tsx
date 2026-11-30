@@ -4,6 +4,7 @@ interface BusinessHoursModalProps {
   scheduleText?: string;
   onClose: () => void;
   onCallStandby: () => void;
+  callLabel?: string;
 }
 
 export function BusinessHoursModal({
@@ -12,6 +13,7 @@ export function BusinessHoursModal({
   scheduleText,
   onClose,
   onCallStandby,
+  callLabel,
 }: BusinessHoursModalProps) {
   if (!isOpen) return null;
 
@@ -46,7 +48,7 @@ export function BusinessHoursModal({
             className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-3 px-4 shadow-lg active:scale-98 transition text-sm cursor-pointer"
           >
             <span>📞</span>
-            <span>Llamar a Guardia Standby</span>
+            <span>{callLabel || 'Llamada a Stand by'}</span>
           </button>
 
           <button

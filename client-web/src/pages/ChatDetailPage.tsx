@@ -6,6 +6,7 @@ import { StatusPill } from '../components/StatusPill';
 import { Avatar } from '../components/Avatar';
 import { StandbyCallModal } from '../components/StandbyCallModal';
 import { ImageViewerModal } from '../components/ImageViewerModal';
+import { useSupportSchedule } from '../hooks/useSupportSchedule';
 import { formatTime } from '../format';
 import type { ChatDetail, Message } from '../types';
 
@@ -35,6 +36,7 @@ export function ChatDetailPage({ chatId, onBack }: ChatDetailPageProps) {
   } | null>(null);
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
   const [callModalOpen, setCallModalOpen] = useState(false);
+  const { isConventional, callLabel, callActionText } = useSupportSchedule();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -157,7 +159,11 @@ export function ChatDetailPage({ chatId, onBack }: ChatDetailPageProps) {
 
   return (
     <div className="flex-1 flex flex-col h-full bg-slate-50 dark:bg-[#0a131f] overflow-hidden">
-      <StandbyCallModal isOpen={callModalOpen} onClose={() => setCallModalOpen(false)} />
+      <StandbyCallModal
+        isOpen={callModalOpen}
+        onClose={() => setCallModalOpen(false)}
+        isConventional={isConventional}
+      />
       <ImageViewerModal
         isOpen={!!viewerUrl}
         imageUrl={viewerUrl}
@@ -202,15 +208,19 @@ export function ChatDetailPage({ chatId, onBack }: ChatDetailPageProps) {
           </div>
 
           <div className="flex items-center gap-1.5 flex-shrink-0">
-            {/* Botón de Llamar Standby en cabecera */}
+            {/* Botón de Llamar Soporte / Standby en cabecera */}
             <button
               type="button"
               onClick={() => setCallModalOpen(true)}
-              className="flex h-9 items-center gap-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer"
-              title="Llamar a Standby por voz"
+              className={`flex h-9 items-center gap-1.5 px-3 rounded-xl ${
+                isConventional
+                  ? 'bg-[#06a1b9] hover:bg-[#00838f]'
+                  : 'bg-emerald-600 hover:bg-emerald-500'
+              } text-white font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer`}
+              title={callLabel}
             >
               <span>📞</span>
-              <span className="hidden sm:inline">Llamar Standby</span>
+              <span className="hidden sm:inline">{callActionText}</span>
             </button>
 
             {detail?.chat.status === 'BOT' && (
