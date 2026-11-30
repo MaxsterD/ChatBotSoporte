@@ -5,6 +5,7 @@ import { useRealtime } from '../context/RealtimeContext';
 import { useTheme } from '../context/ThemeContext';
 import { WebphoneProvider, useWebphone } from '../context/WebphoneContext';
 import { WebphoneWidget } from './WebphoneWidget';
+import { FloatingDialer } from './FloatingDialer';
 import { useApiData } from '../hooks/useApiData';
 import { initials } from '../lib/format';
 import type { Stats } from '../lib/types';
@@ -321,6 +322,7 @@ function LayoutContent() {
         <div className="flex-1 min-w-0">
           <Outlet />
         </div>
+        <FloatingDialer />
       </main>
     </div>
   );

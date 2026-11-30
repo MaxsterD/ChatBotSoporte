@@ -449,6 +449,11 @@ class TelephonyAuditService {
       });
     }
 
+    const billedSec = talkSec > 0 ? Math.ceil(talkSec / 60) * 60 : 0;
+    const costUSD = (status === 'ANSWERED' || resolution === 'CONTESTADA') && talkSec > 0
+      ? Number(((billedSec / 60) * 0.024).toFixed(4))
+      : 0.0;
+
     const log = await prisma.callAuditLog.create({
       data: {
         callId: `standby-${Date.now()}`,
@@ -464,6 +469,8 @@ class TelephonyAuditService {
         endedAt: now,
         waitTimeSec: waitSec,
         durationSec: talkSec,
+        costUSD,
+        billedSec,
         events: events as any,
         notes: resolutionDesc,
       },

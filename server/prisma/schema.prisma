@@ -290,6 +290,8 @@ model CallAuditLog {
   endedAt         DateTime?
   waitTimeSec     Int       @default(0)
   durationSec     Int       @default(0)
+  costUSD         Float?    @default(0.0)
+  billedSec       Int?      @default(0)
 
   // Historial detallado de eventos (Timeline)
   events          Json?

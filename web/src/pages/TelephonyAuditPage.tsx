@@ -26,6 +26,8 @@ export interface CallAuditItem {
   endedAt?: string | null;
   waitTimeSec: number;
   durationSec: number;
+  costUSD?: number | null;
+  billedSec?: number | null;
   events?: AuditEventItem[] | null;
   notes?: string | null;
   createdAt: string;
@@ -508,7 +510,14 @@ export function TelephonyAuditPage() {
 
                     <td className="py-3.5 px-4 whitespace-nowrap font-mono font-bold">
                       {call.durationSec > 0 ? (
-                        <span className="text-emerald-600 dark:text-emerald-400">🗣️ {formatTime(call.durationSec)}</span>
+                        <div>
+                          <span className="text-emerald-600 dark:text-emerald-400">🗣️ {formatTime(call.durationSec)}</span>
+                          {call.costUSD !== undefined && call.costUSD !== null && call.costUSD > 0 && (
+                            <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-normal mt-0.5">
+                              💵 ${Number(call.costUSD).toFixed(4)} USD
+                            </div>
+                          )}
+                        </div>
                       ) : (
                         <span className="text-slate-400">-</span>
                       )}
@@ -605,6 +614,13 @@ export function TelephonyAuditPage() {
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block mb-0.5">Duración Conversación</span>
                 <span className="font-mono font-bold text-emerald-600 dark:text-emerald-300">{formatTime(selectedCall.durationSec)}</span>
+              </div>
+
+              <div>
+                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block mb-0.5">Costo Zadarma</span>
+                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-300">
+                  {selectedCall.costUSD ? `$${Number(selectedCall.costUSD).toFixed(4)} USD` : '$0.00 USD'}
+                </span>
               </div>
             </div>
 

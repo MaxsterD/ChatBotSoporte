@@ -131,6 +131,7 @@ interface WebphoneContextType {
   notificationGranted: boolean;
   audioUnlocked: boolean;
   unlockAudio: () => void;
+  makeCall: (targetNumber: string, targetName?: string) => Promise<void>;
 }
 
 const WebphoneContext = createContext<WebphoneContextType | null>(null);
@@ -647,6 +648,73 @@ export function WebphoneProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const makeCall = async (targetNumber: string, targetName?: string) => {
+    if (!phoneRef.current) {
+      alert('El Webphone no está inicializado.');
+      return;
+    }
+    const cleanNum = targetNumber.replace(/[^0-9]/g, '');
+    if (!cleanNum) {
+      alert('Ingresa un número válido para llamar.');
+      return;
+    }
+
+    unlockAudio();
+
+    try {
+      let stream: MediaStream | null = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: false,
+        });
+        localStreamRef.current = stream;
+      } catch (micErr: any) {
+        alert(`No se pudo acceder al micrófono: ${micErr.message}`);
+        return;
+      }
+
+      const wsHost = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+        ? 'soporte.factorres.com'
+        : window.location.host;
+
+      const targetUri = `sip:${cleanNum}@${wsHost}`;
+      const options = {
+        mediaStream: stream,
+        mediaConstraints: { audio: true, video: false },
+        pcConfig: {
+          iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }],
+        },
+      };
+
+      const session = phoneRef.current.call(targetUri, options);
+      currentSessionRef.current = session;
+
+      setActiveCall({
+        callerNum: cleanNum,
+        callerName: targetName || `Cliente (+57 ${cleanNum})`,
+        duration: 0,
+        isMuted: false,
+      });
+
+      session.connection.addEventListener('track', (e: any) => {
+        if (audioRef.current && e.streams[0]) {
+          audioRef.current.srcObject = e.streams[0];
+          audioRef.current.play().catch(console.warn);
+        }
+      });
+
+      session.on('ended', () => cleanupCall('OUTBOUND_ENDED'));
+      session.on('failed', (e: any) => {
+        console.warn('[Webphone] Llamada saliente falló:', e);
+        cleanupCall('OUTBOUND_FAILED');
+      });
+    } catch (err: any) {
+      console.error('[Webphone] Error originando llamada:', err);
+      alert('Error al originar llamada: ' + (err.message || 'Error'));
+    }
+  };
+
   return (
     <WebphoneContext.Provider
       value={{
@@ -668,6 +736,7 @@ export function WebphoneProvider({ children }: { children: ReactNode }) {
         notificationGranted,
         audioUnlocked,
         unlockAudio,
+        makeCall,
       }}
     >
       {children}
