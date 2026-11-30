@@ -1,0 +1,187 @@
+import type { FastifyPluginAsync } from 'fastify';
+import { amiService } from './amiService';
+import { getIo } from '../realtime/io';
+import { telephonyAuditService } from './auditService';
+
+let activeCallerInfo: { name?: string; clinic?: string; phone?: string; email?: string; timestamp?: number } | null = null;
+
+function parseBody<T = any>(body: any): T {
+  if (typeof body === 'string') {
+    try {
+      return JSON.parse(body);
+    } catch {
+      return {} as T;
+    }
+  }
+  return (body || {}) as T;
+}
+
+export const telephonyRoutes: FastifyPluginAsync = async (app) => {
+  // Estado completo actual
+  app.get('/status', async (_req, reply) => {
+    return reply.send(amiService.getState());
+  });
+
+  // Espiar / Susurrar / Intervenir
+  app.post('/spy', async (req, reply) => {
+    const { supervisorExten, targetExten, mode = 'spy' } = parseBody(req.body);
+    if (!supervisorExten || !targetExten) {
+      return reply.code(400).send({ error: 'Faltan parámetros supervisorExten o targetExten' });
+    }
+    const res = await amiService.spyExtension(supervisorExten, targetExten, mode);
+    return reply.send(res);
+  });
+
+  // Forzar colgado
+  app.post('/hangup', async (req, reply) => {
+    const { channel, exten } = parseBody(req.body);
+    try {
+      const res = await amiService.hangupChannel(channel, exten || '101');
+      await telephonyAuditService.recordCallEnded({ exten: exten || '101', reason: 'SUPERVISOR_HANGUP' }).catch(() => {});
+      return reply.send(res);
+    } catch (err: any) {
+      app.log.error(err, 'Error en /hangup');
+      return reply.code(500).send({ error: err.message || 'Error al colgar canal' });
+    }
+  });
+
+  // Pausar / Despausar en Cola
+  app.post('/pause', async (req, reply) => {
+    const { exten, paused } = parseBody(req.body);
+    if (!exten) {
+      return reply.code(400).send({ error: 'Falta parámetro exten' });
+    }
+    const res = await amiService.setQueuePause(exten, !!paused);
+    return reply.send(res);
+  });
+
+  // Activar / Desactivar DND (No Molestar) en Asterisk
+  app.post('/dnd', async (req, reply) => {
+    const { exten, enabled } = parseBody(req.body);
+    if (!exten) {
+      return reply.code(400).send({ error: 'Falta parámetro exten' });
+    }
+    const res = await amiService.setDND(exten, !!enabled);
+    return reply.send(res);
+  });
+
+  // Notificación de llamada contestada
+  app.post('/answered', async (req, reply) => {
+    const { exten, advisorName, advisorId, callerName, callerClinic, callerPhone, callerDisplayName } = parseBody(req.body);
+    amiService.notifyAnswered(exten || '101', advisorName, {
+      callerName,
+      callerClinic,
+      callerPhone,
+      callerDisplayName,
+    });
+    await telephonyAuditService.recordCallAnswered({ exten: exten || '101', advisorName, advisorId }).catch(() => {});
+    return reply.send({ ok: true });
+  });
+
+  // Notificación de llamada rechazada por un asesor
+  app.post('/call-rejected', async (req, reply) => {
+    const { exten, advisorName, advisorId } = parseBody(req.body);
+    const log = await telephonyAuditService.recordCallRejected({ exten: exten || '101', advisorName, advisorId });
+    return reply.send({ ok: true, log });
+  });
+
+  // Notificación de llamada finalizada
+  app.post('/ended', async (req, reply) => {
+    const { exten, reason, callerClinic, callerName } = parseBody(req.body);
+    amiService.notifyEnded(exten || '101', { callerClinic, callerName });
+    await telephonyAuditService.recordCallEnded({ exten: exten || '101', reason }).catch(() => {});
+    activeCallerInfo = null;
+    return reply.send({ ok: true });
+  });
+
+  // Notificación de llamada iniciada desde cliente
+  app.post('/call-initiated', async (req, reply) => {
+    const body = parseBody(req.body);
+    const log = await telephonyAuditService.recordCallInitiated(body);
+    return reply.send({ ok: true, log });
+  });
+
+  // Registrar metadatos del cliente que está llamando
+  app.post('/caller-info', async (req, reply) => {
+    const { name, clinic, phone, email, clientId } = parseBody(req.body);
+    activeCallerInfo = {
+      name: name || '',
+      clinic: clinic || '',
+      phone: phone || '',
+      email: email || '',
+      timestamp: Date.now(),
+    };
+    getIo()?.emit('telephony:incoming_caller_details', activeCallerInfo);
+
+    // Registrar en auditoría
+    await telephonyAuditService.recordCallInitiated({ name, clinic, phone, email, clientId }).catch(() => {});
+
+    return reply.send({ ok: true, data: activeCallerInfo });
+  });
+
+  // Obtener los datos del último cliente en llamada
+  app.get('/caller-info', async (_req, reply) => {
+    return reply.send(activeCallerInfo || {});
+  });
+
+  // Auditoría e Historial de Llamadas
+  app.get<{
+    Querystring: { status?: string; search?: string; dateFrom?: string; dateTo?: string; limit?: string; offset?: string };
+  }>('/audit', async (req, reply) => {
+    const { status, search, dateFrom, dateTo, limit, offset } = req.query || {};
+    const data = await telephonyAuditService.getAuditLogs({
+      status,
+      search,
+      dateFrom,
+      dateTo,
+      limit: limit ? parseInt(limit, 10) : 50,
+      offset: offset ? parseInt(offset, 10) : 0,
+    });
+    return reply.send(data);
+  });
+
+  // Obtener días festivos configurados
+  app.get('/holidays', async (_req, reply) => {
+    try {
+      const res = await amiService.getHolidays();
+      return reply.send(res);
+    } catch (err: any) {
+      return reply.code(500).send({ error: err.message || 'Error consultando festivos' });
+    }
+  });
+
+  // Agregar día festivo
+  app.post('/holidays', async (req, reply) => {
+    try {
+      const { date, name } = parseBody(req.body);
+      if (!date || !name) {
+        return reply.code(400).send({ error: 'Faltan parámetros date o name' });
+      }
+      const res = await amiService.addHoliday(date, name);
+      return reply.send(res);
+    } catch (err: any) {
+      return reply.code(500).send({ error: err.message || 'Error guardando festivo' });
+    }
+  });
+
+  // Eliminar día festivo
+  app.delete<{ Params: { date: string } }>('/holidays/:date', async (req, reply) => {
+    try {
+      const { date } = req.params;
+      const res = await amiService.deleteHoliday(date);
+      return reply.send(res);
+    } catch (err: any) {
+      return reply.code(500).send({ error: err.message || 'Error eliminando festivo' });
+    }
+  });
+
+  // Restablecer festivos predeterminados
+  app.post('/holidays/seed', async (_req, reply) => {
+    try {
+      const res = await amiService.seedHolidays();
+      return reply.send(res);
+    } catch (err: any) {
+      return reply.code(500).send({ error: err.message || 'Error restableciendo festivos' });
+    }
+  });
+};

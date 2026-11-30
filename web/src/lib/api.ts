@@ -97,10 +97,17 @@ export async function api<T>(
   if (token) headers.authorization = `Bearer ${token}`;
   if (options.body !== undefined) headers['content-type'] = 'application/json';
 
+  const serializedBody =
+    options.body !== undefined
+      ? typeof options.body === 'string'
+        ? options.body
+        : JSON.stringify(options.body)
+      : undefined;
+
   const response = await fetch(`${API_URL}${path}`, {
     method: options.method ?? 'GET',
     headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    body: serializedBody,
   });
 
   if (response.status === 401 && options.retry !== false) {
@@ -121,11 +128,15 @@ export async function api<T>(
   const data = text ? JSON.parse(text) : {};
 
   if (!response.ok) {
-    const error = data?.error ?? {};
+    const errorMsg =
+      typeof data?.error === 'string'
+        ? data.error
+        : data?.error?.message ?? data?.message ?? 'No se pudo completar la solicitud';
+    const errorCode = typeof data?.error === 'object' ? data?.error?.code : data?.code ?? 'error';
     throw new ApiRequestError(
       response.status,
-      error.message ?? 'No se pudo completar la solicitud',
-      error.code ?? 'error',
+      errorMsg,
+      errorCode,
     );
   }
 

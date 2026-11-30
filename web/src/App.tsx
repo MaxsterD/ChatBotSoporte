@@ -9,6 +9,8 @@ import { EnvironmentsPage } from './pages/EnvironmentsPage';
 import { ClientsPage } from './pages/ClientsPage';
 import { BusinessHoursPage } from './pages/BusinessHoursPage';
 import { AgentWorkspacePage } from './pages/AgentWorkspacePage';
+import { TelephonyPage } from './pages/TelephonyPage';
+import { TelephonyAuditPage } from './pages/TelephonyAuditPage';
 import { useAuth } from './context/AuthContext';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -59,6 +61,22 @@ export default function App() {
         <Route path="cola" element={<QueuePage />} />
         <Route path="mios" element={<MyChatsPage />} />
         <Route path="agente" element={<AgentWorkspacePage />} />
+        <Route
+          path="telefonia"
+          element={
+            <RequireAdmin>
+              <TelephonyPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="telefonia/auditoria"
+          element={
+            <RequireAdmin>
+              <TelephonyAuditPage />
+            </RequireAdmin>
+          }
+        />
         <Route
           path="entornos"
           element={

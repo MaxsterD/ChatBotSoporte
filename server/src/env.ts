@@ -37,6 +37,9 @@ const rawSchema = z.object({
   SISMA_DB_USER: z.string().default('soporte'),
   SISMA_DB_PASSWORD: z.string().default('0Sismasalud'),
   SISMA_DB_TIMEOUT_MS: z.coerce.number().default(60_000),
+  PBX_API_URL: z.string().default('http://127.0.0.1:8088/api_internal.php'),
+  PBX_API_TOKEN: z.string().default(''),
+  PBX_SIP_DOMAIN: z.string().default(''),
 });
 
 const parsed = rawSchema.safeParse(process.env);

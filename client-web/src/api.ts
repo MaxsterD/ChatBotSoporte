@@ -140,10 +140,15 @@ async function request<T>(path: string, options: RequestOptions = {}, retry = tr
 
   if (!response.ok) {
     const error = data?.error;
+    const errorMsg =
+      typeof error === 'string'
+        ? error
+        : error?.message ?? data?.message ?? 'No se pudo completar la solicitud';
+    const errorCode = typeof error === 'object' ? error?.code : data?.code ?? 'error';
     throw new ApiError(
       response.status,
-      error?.message ?? data?.message ?? 'No se pudo completar la solicitud',
-      error?.code ?? 'error',
+      errorMsg,
+      errorCode,
     );
   }
 

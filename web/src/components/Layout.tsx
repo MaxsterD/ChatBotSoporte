@@ -2,10 +2,12 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useRealtime } from '../context/RealtimeContext';
 import { useTheme } from '../context/ThemeContext';
+import { WebphoneProvider, useWebphone } from '../context/WebphoneContext';
+import { WebphoneWidget } from './WebphoneWidget';
 import { useApiData } from '../hooks/useApiData';
 import { initials } from '../lib/format';
 import type { Stats } from '../lib/types';
-import { BotIcon, ChatIcon, ClockIcon, LogoutIcon, MoonIcon, QueueIcon, ServerIcon, SmartphoneIcon, SunIcon, UsersIcon } from './Icons';
+import { BotIcon, ChatIcon, ClockIcon, LogoutIcon, MoonIcon, PhoneIcon, QueueIcon, ServerIcon, SmartphoneIcon, SunIcon, UsersIcon } from './Icons';
 
 const emptyStats: Stats = {
   waiting: 0,
@@ -27,11 +29,12 @@ function navClass({ isActive }: { isActive: boolean }) {
   ].join(' ');
 }
 
-export function Layout() {
+function LayoutContent() {
   const { user, logout } = useAuth();
   const { connected } = useRealtime();
   const { isDark, toggleTheme } = useTheme();
   const { data: stats } = useApiData<Stats>('/consultant/stats', emptyStats);
+  const { audioUnlocked, unlockAudio, notificationGranted, requestNotificationPermission } = useWebphone();
   const navigate = useNavigate();
 
   async function handleLogout() {
@@ -41,10 +44,13 @@ export function Layout() {
 
   return (
     <div className="flex h-full min-h-screen bg-slate-100 dark:bg-[#0a131f] transition-colors duration-200">
-      <aside className="flex w-64 shrink-0 flex-col bg-[#002b49] dark:bg-[#001726] border-r border-[#003d66] dark:border-[#1c2f48] px-4 py-5 text-white transition-colors duration-200">
-        <div className="mb-4 flex flex-col gap-2 rounded-xl bg-[#001d32] dark:bg-[#00101d] border border-[#06a1b9]/30 p-3 shadow-md">
-          <img src="/sismasalud.png" alt="SismaSalud" className="h-7 w-auto object-contain" />
-          <div className="flex items-center justify-between border-t border-white/10 pt-1.5 text-[10px] text-slate-300 font-medium">
+      <aside className="w-64 border-r border-slate-200 dark:border-white/10 bg-[#001726] flex flex-col p-4 text-white">
+        <div className="mb-6 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-xl font-black italic tracking-tighter text-[#06a1b9]">⚡SISMA</span>
+            <span className="text-xs font-semibold text-slate-400">®</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
             <span>Consola de Soporte</span>
             <span className="rounded bg-[#06a1b9]/20 border border-[#06a1b9]/40 px-1.5 py-0.5 text-[#80deea] font-bold">STAFF</span>
           </div>
@@ -78,46 +84,64 @@ export function Layout() {
           <NavLink to="/" end className={navClass}>
             <ChatIcon />
             Conversaciones
-            {stats.waiting > 0 && (
-              <span className="ml-auto rounded-full bg-amber-400/90 px-2 py-0.5 text-[11px] font-bold text-amber-950">
-                {stats.waiting}
+            {stats.assigned > 0 && (
+              <span className="ml-auto rounded-full bg-[var(--primary-color)] px-2 py-0.5 text-xs font-bold text-white shadow-sm">
+                {stats.assigned}
               </span>
             )}
           </NavLink>
+
           <NavLink to="/cola" className={navClass}>
             <QueueIcon />
             Cola de espera
             {stats.waiting > 0 && (
-              <span className="ml-auto text-[11px] font-semibold text-amber-300">
+              <span className="ml-auto rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-300">
                 {stats.waiting}
               </span>
             )}
           </NavLink>
+
           <NavLink to="/mios" className={navClass}>
             <ChatIcon />
             Mis casos
-            {stats.mine > 0 && (
-              <span className="ml-auto text-[11px] font-semibold text-emerald-300">{stats.mine}</span>
-            )}
           </NavLink>
+
           <NavLink to="/agente" className={navClass}>
             <BotIcon />
             Agente
           </NavLink>
+
           {user?.role === 'ADMIN' && (
             <>
+              <div className="pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Administración
+              </div>
+
+              <NavLink to="/telefonia" className={navClass}>
+                <PhoneIcon />
+                Telefonía (PBX)
+              </NavLink>
+
+              <NavLink to="/telefonia/auditoria" className={navClass}>
+                <ClockIcon />
+                Monitor de Llamadas
+              </NavLink>
+
               <NavLink to="/entornos" className={navClass}>
                 <ServerIcon />
                 Entornos
               </NavLink>
+
               <NavLink to="/clientes" className={navClass}>
                 <SmartphoneIcon />
                 Clientes
               </NavLink>
+
               <NavLink to="/horarios" className={navClass}>
                 <ClockIcon />
                 Horario
               </NavLink>
+
               <NavLink to="/equipo" className={navClass}>
                 <UsersIcon />
                 Equipo
@@ -126,15 +150,12 @@ export function Layout() {
           )}
         </nav>
 
-        <div className="mt-6 space-y-2 rounded-xl bg-white/5 border border-white/10 p-3 text-[11px] text-slate-300">
+        {/* Estado Agente Sisma y WebSocket */}
+        <div className="mt-4 rounded-xl bg-white/5 border border-white/10 p-3 text-[11px] text-slate-300 space-y-1.5">
           <div className="flex items-center justify-between">
             <span>Agente Sisma</span>
-            <span className="inline-flex items-center gap-1.5 font-semibold text-white">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  stats.agent.mode === 'agy' ? 'bg-[#a5c31c]' : 'bg-[#06a1b9]'
-                }`}
-              />
+            <span className="flex items-center gap-1 font-semibold text-[#a5c31c]">
+              <span className="h-2 w-2 rounded-full bg-[#a5c31c] animate-pulse" />
               {stats.agent.mode}
             </span>
           </div>
@@ -154,7 +175,12 @@ export function Layout() {
           </div>
         </div>
 
-        <div className="mt-auto pt-6">
+        {/* Webphone Ext. 101 - Softphone Integrado */}
+        <div className="mt-3">
+          <WebphoneWidget />
+        </div>
+
+        <div className="mt-auto pt-4">
           <div className="flex items-center gap-3 rounded-xl bg-white/5 border border-white/10 p-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#1d71b6] text-xs font-bold text-white shadow-sm">
               {initials(user?.name)}
@@ -175,8 +201,42 @@ export function Layout() {
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col bg-slate-100 dark:bg-[#0a131f] text-slate-800 dark:text-[#E0F7FA] transition-colors duration-200">
+        {user?.sipExtension && (!audioUnlocked || !notificationGranted) && (
+          <div className="bg-gradient-to-r from-amber-600 via-sky-700 to-emerald-700 text-white px-4 py-2.5 shadow-md flex items-center justify-between z-30 animate-fade-in">
+            <div className="flex items-center gap-2.5">
+              <span className="text-xl animate-bounce">🔔</span>
+              <div>
+                <p className="text-xs font-bold leading-tight">
+                  Activa el sonido y alertas de Windows para tu Extensión {user.sipExtension}
+                </p>
+                <p className="text-[11px] text-white/90 leading-tight">
+                  Haz 1 clic aquí para que el timbre suene fuerte y salgan las notificaciones aunque estés en otra pestaña o minimizado.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                unlockAudio();
+                requestNotificationPermission();
+              }}
+              className="rounded-xl bg-white text-slate-900 px-4 py-1.5 text-xs font-black shadow-lg hover:bg-slate-100 transition active:scale-95 cursor-pointer shrink-0 ml-4 flex items-center gap-1.5"
+            >
+              <span>⚡</span>
+              <span>Activar Sonido y Alertas</span>
+            </button>
+          </div>
+        )}
         <Outlet />
       </main>
     </div>
+  );
+}
+
+export function Layout() {
+  return (
+    <WebphoneProvider>
+      <LayoutContent />
+    </WebphoneProvider>
   );
 }

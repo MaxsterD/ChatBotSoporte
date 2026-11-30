@@ -15,6 +15,7 @@ import { environmentRoutes } from './routes/environments';
 import { copilotRoutes } from './routes/copilot';
 import { staffAgentRoutes } from './routes/staffAgent';
 import { businessHoursRoutes } from './routes/businessHours';
+import { telephonyRoutes } from './telephony/routes';
 import { getRawLocalEnvironmentConfig } from './config/localEnvironment';
 import { isAgyAvailable } from './agent/bridge';
 import { sismaDb } from './agent/db/sismaDb';
@@ -152,6 +153,7 @@ export async function buildApp() {
   await app.register(copilotRoutes);
   await app.register(staffAgentRoutes);
   await app.register(businessHoursRoutes);
+  await app.register(telephonyRoutes, { prefix: '/api/telephony' });
   await app.register(uploadRoutes);
 
   // Servir cliente Web SPA si existe la carpeta compilada (web/dist)

@@ -96,12 +96,14 @@ export async function revokeRefreshToken(token: string) {
   });
 }
 
-export function publicUser(user: Pick<User, 'id' | 'name' | 'email' | 'role' | 'createdAt'>) {
+export function publicUser(user: Partial<User>) {
   return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
+    id: user.id!,
+    name: user.name!,
+    email: user.email!,
+    role: user.role!,
     createdAt: user.createdAt,
+    sipExtension: user.sipExtension ?? null,
+    sipPassword: user.sipPassword ?? null,
   };
 }

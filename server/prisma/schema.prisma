@@ -46,6 +46,10 @@ model User {
   environmentId   String?
   environment     ClientEnvironment? @relation(fields: [environmentId], references: [id])
 
+  sipExtension    String?
+  sipPassword     String?
+  sipQueues       String?  @default("400,500")
+
   chats           Chat[]           @relation("CustomerChats")
   assignedChats   Chat[]           @relation("ConsultantChats")
   messages        Message[]
@@ -54,6 +58,8 @@ model User {
   performedEvents ChatEvent[]
   copilotTurns    CopilotTurn[]
   staffAgentSessions StaffAgentSession[]
+  callLogsAsAdvisor  CallAuditLog[] @relation("AdvisorCallLogs")
+  callLogsAsClient   CallAuditLog[] @relation("ClientCallLogs")
 }
 
 model Chat {
@@ -253,6 +259,51 @@ model BusinessHoursConfig {
   customMessage String   @default("En estos momentos no hay servicio disponible. Vuelve a ponerte en contacto en nuestro horario de atención: Lunes a Viernes de 8:00 am a 5:00 pm.")
   updatedAt     DateTime @updatedAt
 }
+
+model CallAuditLog {
+  id              String    @id @default(uuid())
+  callId          String?
+
+  // Datos del Cliente
+  clientName      String    @default("Cliente Standby")
+  clientClinic    String?
+  clientPhone     String?
+  clientEmail     String?
+  clientId        String?
+  client          User?     @relation("ClientCallLogs", fields: [clientId], references: [id], onDelete: SetNull)
+
+  // Datos del Asesor
+  advisorName     String?
+  advisorExten    String?
+  advisorId       String?
+  advisor         User?     @relation("AdvisorCallLogs", fields: [advisorId], references: [id], onDelete: SetNull)
+
+  // Estado general: IN_QUEUE, ANSWERED, REJECTED, MISSED, COMPLETED
+  status          String    @default("IN_QUEUE")
+
+  // Desenlace: COMPLETED_NORMAL, CLIENT_ABANDONED_NO_ANSWER, ADVISOR_REJECTED, NO_ANSWER_TIMEOUT, SUPERVISOR_HANGUP
+  outcome         String?
+
+  // Tiempos y Duraciones
+  startedAt       DateTime  @default(now())
+  answeredAt      DateTime?
+  endedAt         DateTime?
+  waitTimeSec     Int       @default(0)
+  durationSec     Int       @default(0)
+
+  // Historial detallado de eventos (Timeline)
+  events          Json?
+  notes           String?
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([advisorExten])
+  @@index([clientClinic])
+  @@index([createdAt])
+}
+
 
 
 

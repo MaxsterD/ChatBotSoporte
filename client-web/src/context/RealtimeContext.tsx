@@ -124,6 +124,16 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       },
     );
 
+    socket.on('telephony:call_answered', (payload: any) => {
+      console.log('[Realtime] Consultor contestó llamada:', payload);
+      window.dispatchEvent(new CustomEvent('telephony:call_answered', { detail: payload }));
+    });
+
+    socket.on('telephony:call_ended', (payload: any) => {
+      console.log('[Realtime] Llamada finalizada:', payload);
+      window.dispatchEvent(new CustomEvent('telephony:call_ended', { detail: payload }));
+    });
+
     return () => {
       socket.disconnect();
     };

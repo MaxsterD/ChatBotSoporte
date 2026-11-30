@@ -924,6 +924,9 @@ export async function createConsultant(input: {
   email: string;
   passwordHash: string;
   role?: 'CONSULTOR' | 'ADMIN';
+  sipExtension?: string | null;
+  sipPassword?: string | null;
+  sipQueues?: string | null;
 }) {
   const existing = await prisma.user.findUnique({ where: { email: input.email } });
   if (existing) throw conflict('Ya existe un usuario con ese correo');
@@ -933,6 +936,45 @@ export async function createConsultant(input: {
       email: input.email,
       passwordHash: input.passwordHash,
       role: input.role ?? 'CONSULTOR',
+      sipExtension: input.sipExtension ?? null,
+      sipPassword: input.sipPassword ?? null,
+      sipQueues: input.sipQueues ?? '400,500',
+    },
+  });
+}
+
+export async function updateConsultant(
+  id: string,
+  input: {
+    name?: string;
+    email?: string;
+    passwordHash?: string;
+    role?: 'CONSULTOR' | 'ADMIN';
+    active?: boolean;
+    sipExtension?: string | null;
+    sipPassword?: string | null;
+    sipQueues?: string | null;
+  },
+) {
+  const existing = await prisma.user.findUnique({ where: { id } });
+  if (!existing) throw notFound('Usuario no encontrado');
+
+  if (input.email && input.email !== existing.email) {
+    const duplicate = await prisma.user.findUnique({ where: { email: input.email } });
+    if (duplicate) throw conflict('Ya existe un usuario con ese correo');
+  }
+
+  return prisma.user.update({
+    where: { id },
+    data: {
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.email !== undefined ? { email: input.email } : {}),
+      ...(input.passwordHash !== undefined ? { passwordHash: input.passwordHash } : {}),
+      ...(input.role !== undefined ? { role: input.role } : {}),
+      ...(input.active !== undefined ? { active: input.active } : {}),
+      ...(input.sipExtension !== undefined ? { sipExtension: input.sipExtension } : {}),
+      ...(input.sipPassword !== undefined ? { sipPassword: input.sipPassword } : {}),
+      ...(input.sipQueues !== undefined ? { sipQueues: input.sipQueues } : {}),
     },
   });
 }
@@ -940,7 +982,17 @@ export async function createConsultant(input: {
 export async function listConsultants() {
   return prisma.user.findMany({
     where: { role: { in: ['CONSULTOR', 'ADMIN'] } },
-    select: { id: true, name: true, email: true, role: true, active: true, createdAt: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      active: true,
+      createdAt: true,
+      sipExtension: true,
+      sipPassword: true,
+      sipQueues: true,
+    },
     orderBy: { name: 'asc' },
   });
 }

@@ -9,6 +9,9 @@ export interface User {
   role: Role;
   createdAt?: string;
   environmentId?: string | null;
+  sipExtension?: string | null;
+  sipPassword?: string | null;
+  sipQueues?: string | null;
 }
 
 export interface ClientUser {

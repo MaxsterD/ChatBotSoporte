@@ -2,6 +2,7 @@ import { buildApp } from './app';
 import { env } from './env';
 import { prisma } from './db';
 import { initRealtime, getIo } from './realtime/io';
+import { amiService } from './telephony/amiService';
 import { agentQueue } from './chats/service';
 import { purgeOrphanAgyConversations } from './agent/conversationManager';
 
@@ -10,6 +11,7 @@ const app = await buildApp();
 try {
   await app.listen({ host: env.HOST, port: env.PORT });
   initRealtime(app.server);
+  amiService.start();
 
   purgeOrphanAgyConversations()
     .then((purged) => {
