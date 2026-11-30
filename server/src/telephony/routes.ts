@@ -251,12 +251,15 @@ export const telephonyRoutes: FastifyPluginAsync = async (app) => {
         });
       }
       const crypto = await import('crypto');
-      const paramsMd5 = crypto.createHash('md5').update('').digest('hex');
-      const signString = `/v1/info/balance/${paramsMd5}`;
-      const signature = crypto.createHmac('sha1', secret).update(signString).digest('base64');
+      const method = '/v1/info/balance/';
+      const paramsString = 'format=json';
+      const md5Hash = crypto.createHash('md5').update(paramsString, 'utf8').digest('hex');
+      const dataString = method + paramsString + md5Hash;
+      const hmacHex = crypto.createHmac('sha1', secret).update(dataString, 'utf8').digest('hex');
+      const signature = Buffer.from(hmacHex, 'utf8').toString('base64');
       const authHeader = `${key}:${signature}`;
 
-      const res = await fetch('https://api.zadarma.com/v1/info/balance/', {
+      const res = await fetch(`https://api.zadarma.com${method}?${paramsString}`, {
         headers: { Authorization: authHeader },
       });
       const data = (await res.json()) as Record<string, any>;
@@ -280,27 +283,32 @@ export const telephonyRoutes: FastifyPluginAsync = async (app) => {
 
       const fs = await import('fs');
       const path = await import('path');
-      const envPath = path.resolve(__dirname, '../../../.env');
+      const envPath = path.resolve(process.cwd(), '.env');
       let envContent = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : '';
       if (envContent.includes('ZADARMA_API_KEY=')) {
         envContent = envContent.replace(/ZADARMA_API_KEY=.*/g, `ZADARMA_API_KEY=${k}`);
       } else {
-        envContent += `\nZADARMA_API_KEY=${k}`;
+        envContent += `
+ZADARMA_API_KEY=${k}`;
       }
       if (envContent.includes('ZADARMA_API_SECRET=')) {
         envContent = envContent.replace(/ZADARMA_API_SECRET=.*/g, `ZADARMA_API_SECRET=${s}`);
       } else {
-        envContent += `\nZADARMA_API_SECRET=${s}`;
+        envContent += `
+ZADARMA_API_SECRET=${s}`;
       }
       fs.writeFileSync(envPath, envContent, 'utf8');
 
       const crypto = await import('crypto');
-      const paramsMd5 = crypto.createHash('md5').update('').digest('hex');
-      const signString = `/v1/info/balance/${paramsMd5}`;
-      const signature = crypto.createHmac('sha1', s).update(signString).digest('base64');
+      const method = '/v1/info/balance/';
+      const paramsString = 'format=json';
+      const md5Hash = crypto.createHash('md5').update(paramsString, 'utf8').digest('hex');
+      const dataString = method + paramsString + md5Hash;
+      const hmacHex = crypto.createHmac('sha1', s).update(dataString, 'utf8').digest('hex');
+      const signature = Buffer.from(hmacHex, 'utf8').toString('base64');
       const authHeader = `${k}:${signature}`;
 
-      const res = await fetch('https://api.zadarma.com/v1/info/balance/', {
+      const res = await fetch(`https://api.zadarma.com${method}?${paramsString}`, {
         headers: { Authorization: authHeader },
       });
       const data = (await res.json()) as Record<string, any>;
