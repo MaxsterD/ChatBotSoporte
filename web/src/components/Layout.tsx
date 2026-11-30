@@ -211,6 +211,11 @@ function LayoutContent() {
                 Telefonía (PBX)
               </NavLink>
 
+              <NavLink to="/telefonia/cola" className={navClass} onClick={closeMobile}>
+                <ClockIcon />
+                Cola en Vivo
+              </NavLink>
+
               <NavLink to="/telefonia/auditoria" className={navClass} onClick={closeMobile}>
                 <ClockIcon />
                 Monitor de Llamadas

@@ -985,6 +985,17 @@ export function TelephonyPage() {
               <span>🔴 Monitoreo en Vivo</span>
             </div>
             <NavLink
+              to="/telefonia/cola"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/5 transition"
+            >
+              <span>⏳ Cola en Vivo</span>
+              {(queue400.callsWaiting + queue500.callsWaiting) > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-amber-500 text-slate-900 animate-pulse">
+                  {queue400.callsWaiting + queue500.callsWaiting}
+                </span>
+              )}
+            </NavLink>
+            <NavLink
               to="/telefonia/auditoria"
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/5 transition"
             >

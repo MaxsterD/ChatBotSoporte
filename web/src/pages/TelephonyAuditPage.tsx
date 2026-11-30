@@ -272,6 +272,12 @@ export function TelephonyAuditPage() {
           >
             <span>🔴 Monitoreo en Vivo</span>
           </NavLink>
+          <NavLink
+            to="/telefonia/cola"
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/5 transition"
+          >
+            <span>⏳ Cola en Vivo</span>
+          </NavLink>
           <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#06a1b9] text-white shadow-md">
             <span>📋 Monitor y Auditoría</span>
           </div>

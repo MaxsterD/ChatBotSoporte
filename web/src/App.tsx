@@ -10,6 +10,7 @@ import { ClientsPage } from './pages/ClientsPage';
 import { BusinessHoursPage } from './pages/BusinessHoursPage';
 import { AgentWorkspacePage } from './pages/AgentWorkspacePage';
 import { TelephonyPage } from './pages/TelephonyPage';
+import { TelephonyQueuePage } from './pages/TelephonyQueuePage';
 import { TelephonyAuditPage } from './pages/TelephonyAuditPage';
 import { useAuth } from './context/AuthContext';
 
@@ -66,6 +67,14 @@ export default function App() {
           element={
             <RequireAdmin>
               <TelephonyPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="telefonia/cola"
+          element={
+            <RequireAdmin>
+              <TelephonyQueuePage />
             </RequireAdmin>
           }
         />
