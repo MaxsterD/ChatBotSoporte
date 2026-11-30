@@ -48,6 +48,17 @@ export interface PbxState {
   timestamp: number;
 }
 
+
+export interface StandbyConfig {
+  phone1: string;
+  phone2: string;
+  consultant: string;
+  strategy: 'simultaneous' | 'hunt' | 'phone1_only';
+  timeout: number;
+  mode: 'web_first' | 'direct_mobile';
+  enabled: boolean;
+}
+
 export interface HolidayItem {
   date: string;
   name: string;
@@ -109,6 +120,91 @@ export function TelephonyPage() {
   const [newHolidayDate, setNewHolidayDate] = useState<string>('');
   const [newHolidayName, setNewHolidayName] = useState<string>('');
   const [holidayError, setHolidayError] = useState<string>('');
+
+  // Modal y Estado de Guardia / Turno Standby
+  const [standbyModalOpen, setStandbyModalOpen] = useState<boolean>(false);
+  const [standbyConfig, setStandbyConfig] = useState<StandbyConfig>({
+    phone1: '',
+    phone2: '',
+    consultant: '',
+    strategy: 'simultaneous',
+    timeout: 25,
+    mode: 'web_first',
+    enabled: true,
+  });
+  // standby loading
+  const [savingStandby, setSavingStandby] = useState<boolean>(false);
+  const [testingCall, setTestingCall] = useState<boolean>(false);
+  const [standbyStatusMsg, setStandbyStatusMsg] = useState<string>('');
+
+  const loadStandbyConfig = async () => {
+    
+    try {
+      const res = await api<{ ok: boolean; config: StandbyConfig }>('/api/telephony/standby-config');
+      if (res && res.config) {
+        setStandbyConfig(res.config);
+      }
+    } catch (err: any) {
+      console.warn('Error cargando configuración standby:', err);
+    } finally {
+      
+    }
+  };
+
+  useEffect(() => {
+    loadStandbyConfig();
+  }, []);
+
+  const handleSaveStandby = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setSavingStandby(true);
+    setStandbyStatusMsg('');
+    try {
+      const res = await api<{ ok: boolean; config: StandbyConfig }>('/api/telephony/standby-config', {
+        method: 'POST',
+        body: standbyConfig,
+      });
+      if (res && res.config) {
+        setStandbyConfig(res.config);
+      }
+      setActionMessage('Guardia y turno standby actualizado en Asterisk en tiempo real');
+      setStandbyStatusMsg('✓ Configuración guardada en Asterisk con éxito');
+      setTimeout(() => {
+        setActionMessage('');
+        setStandbyStatusMsg('');
+      }, 4000);
+    } catch (err: any) {
+      setStandbyStatusMsg('Error al guardar: ' + (err.message || 'Error de conexión'));
+    } finally {
+      setSavingStandby(false);
+    }
+  };
+
+  const handleTestCall = async (phoneToTest?: string) => {
+    const phone = phoneToTest || standbyConfig.phone1;
+    if (!phone) {
+      alert('Por favor ingresa un número de teléfono para la prueba');
+      return;
+    }
+    setTestingCall(true);
+    setStandbyStatusMsg('');
+    try {
+      const res = await api<{ ok: boolean; phone: string; result?: string }>('/api/telephony/standby-test-call', {
+        method: 'POST',
+        body: { phone },
+      });
+      if (res && res.ok) {
+        setStandbyStatusMsg(`📞 Llamada de prueba enviada a ${res.phone} vía Zadarma. Tu celular debería timbrar.`);
+      } else {
+        setStandbyStatusMsg('No se pudo originar la llamada de prueba');
+      }
+    } catch (err: any) {
+      setStandbyStatusMsg('Error en llamada de prueba: ' + (err.message || 'Error'));
+    } finally {
+      setTestingCall(false);
+    }
+  };
+
 
   // Carga inicial por REST API
   useEffect(() => {
@@ -368,6 +464,201 @@ export function TelephonyPage() {
         </div>
       )}
 
+      
+      {/* MODAL DE CONFIGURACIÓN DE GUARDIA Y TURNO STANDBY */}
+      {standbyModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
+          <div className="w-full max-w-xl rounded-2xl bg-white dark:bg-[#111d2e] border border-slate-200 dark:border-amber-500/40 p-6 text-slate-900 dark:text-white shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-4">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500">
+                  Desvío Telefónico Asterisk + Zadarma
+                </span>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 mt-0.5">
+                  <span>📱 Turno y Números de Standby Semanal</span>
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStandbyModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-white text-xl leading-none p-1 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Configura el técnico asignado a la guardia semanal. Cuando los clientes pulsen <strong>Llamar Standby</strong> fuera de horario convencional o en festivos, Asterisk enlazará la llamada hacia estos celulares.
+            </p>
+
+            {standbyStatusMsg && (
+              <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                {standbyStatusMsg}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveStandby} className="space-y-4">
+              {/* Asesor de Turno */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Nombre del Asesor / Técnico de Turno:
+                </label>
+                <input
+                  type="text"
+                  value={standbyConfig.consultant}
+                  onChange={(e) => setStandbyConfig({ ...standbyConfig, consultant: e.target.value })}
+                  placeholder="Ej: Andrés Ramírez (Semana 48)"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-[#001726] border border-slate-200 dark:border-white/20 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Teléfonos Celulares */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    📱 Celular Principal (Obligatorio):
+                  </label>
+                  <div className="flex items-center">
+                    <span className="rounded-l-xl bg-slate-100 dark:bg-white/10 border border-r-0 border-slate-200 dark:border-white/20 px-3 py-2.5 text-xs font-bold text-slate-500 dark:text-slate-400">
+                      +57
+                    </span>
+                    <input
+                      type="tel"
+                      value={standbyConfig.phone1}
+                      onChange={(e) => setStandbyConfig({ ...standbyConfig, phone1: e.target.value.replace(/\D/g, '') })}
+                      placeholder="3001234567"
+                      maxLength={12}
+                      className="w-full rounded-r-xl bg-slate-50 dark:bg-[#001726] border border-slate-200 dark:border-white/20 px-3.5 py-2.5 text-xs font-mono font-bold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                    />
+                  </div>
+                  <span className="text-[10px] text-slate-400 mt-1 block">Número móvil de Colombia (10 dígitos)</span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    📱 Celular Secundario (Respaldo):
+                  </label>
+                  <div className="flex items-center">
+                    <span className="rounded-l-xl bg-slate-100 dark:bg-white/10 border border-r-0 border-slate-200 dark:border-white/20 px-3 py-2.5 text-xs font-bold text-slate-500 dark:text-slate-400">
+                      +57
+                    </span>
+                    <input
+                      type="tel"
+                      value={standbyConfig.phone2}
+                      onChange={(e) => setStandbyConfig({ ...standbyConfig, phone2: e.target.value.replace(/\D/g, '') })}
+                      placeholder="3109876543 (Opcional)"
+                      maxLength={12}
+                      className="w-full rounded-r-xl bg-slate-50 dark:bg-[#001726] border border-slate-200 dark:border-white/20 px-3.5 py-2.5 text-xs font-mono font-bold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                    />
+                  </div>
+                  <span className="text-[10px] text-slate-400 mt-1 block">Opcional, en caso de fallo o timbrado dual</span>
+                </div>
+              </div>
+
+              {/* Estrategia de Timbrado */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Estrategia de Timbrado Celular:
+                  </label>
+                  <select
+                    value={standbyConfig.strategy}
+                    onChange={(e: any) => setStandbyConfig({ ...standbyConfig, strategy: e.target.value })}
+                    className="w-full rounded-xl bg-slate-50 dark:bg-[#001726] border border-slate-200 dark:border-white/20 px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                  >
+                    <option value="simultaneous">🔔 Simultáneo (Suenan ambos - Recomendado)</option>
+                    <option value="hunt">⏩ En Cascada (Primero Principal)</option>
+                    <option value="phone1_only">📱 Solo Principal</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Modo de Desvío:
+                  </label>
+                  <select
+                    value={standbyConfig.mode}
+                    onChange={(e: any) => setStandbyConfig({ ...standbyConfig, mode: e.target.value })}
+                    className="w-full rounded-xl bg-slate-50 dark:bg-[#001726] border border-slate-200 dark:border-white/20 px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                  >
+                    <option value="web_first">⏱️ Webphone 12s primero, luego Celulares</option>
+                    <option value="direct_mobile">🚀 Inmediato a Celulares de Guardia</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Tiempo de timbrado & Switch Activo */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Tiempo de Timbrado a Celulares:
+                  </label>
+                  <select
+                    value={standbyConfig.timeout}
+                    onChange={(e) => setStandbyConfig({ ...standbyConfig, timeout: parseInt(e.target.value, 10) })}
+                    className="w-full rounded-xl bg-slate-50 dark:bg-[#001726] border border-slate-200 dark:border-white/20 px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                  >
+                    <option value={15}>15 segundos (aprox 3 timbrazos)</option>
+                    <option value={20}>20 segundos (aprox 4 timbrazos)</option>
+                    <option value={25}>25 segundos (Recomendado)</option>
+                    <option value={30}>30 segundos</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-3 pt-4 sm:pt-0">
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={standbyConfig.enabled}
+                      onChange={(e) => setStandbyConfig({ ...standbyConfig, enabled: e.target.checked })}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-500"></div>
+                  </label>
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                    {standbyConfig.enabled ? 'Desvío a Celular HABILITADO' : 'Desvío DESHABILITADO'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Botón de Prueba */}
+              <div className="rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 p-3 flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">Probar enlace con celular</span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">Origina una llamada de prueba desde Zadarma a tu teléfono.</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleTestCall(standbyConfig.phone1)}
+                  disabled={testingCall || !standbyConfig.phone1}
+                  className="rounded-xl bg-slate-200 dark:bg-white/15 hover:bg-slate-300 dark:hover:bg-white/25 text-slate-800 dark:text-white px-3.5 py-1.5 text-xs font-bold transition disabled:opacity-50 cursor-pointer shrink-0"
+                >
+                  {testingCall ? 'Originando...' : '📞 Probar Principal'}
+                </button>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setStandbyModalOpen(false)}
+                  className="rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-white/10 dark:hover:bg-white/20 dark:text-white px-4 py-2 text-xs font-bold transition cursor-pointer"
+                >
+                  Cerrar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingStandby}
+                  className="rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white px-5 py-2 text-xs font-bold shadow-md transition active:scale-95 disabled:opacity-50 cursor-pointer"
+                >
+                  {savingStandby ? 'Guardando en Asterisk...' : '💾 Guardar Turno Semanal'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+
       {/* MODAL DE GESTIÓN DE FESTIVOS Y HORARIOS */}
       {holidaysModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
@@ -597,6 +888,83 @@ export function TelephonyPage() {
           ✓ {actionMessage}
         </div>
       )}
+
+      
+      {/* TARJETA DINÁMICA DE GUARDIA Y TURNO STANDBY SEMANAL */}
+      <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/5 via-slate-50 to-white dark:from-amber-950/20 dark:via-[#001726] dark:to-[#00121d] p-5 shadow-xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 text-2xl border border-amber-500/20">
+              📱
+            </div>
+            <div>
+              <div className="flex items-center gap-2.5">
+                <span className="text-[11px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                  Turno Standby Semanal (Troncal Zadarma)
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    standbyConfig.enabled
+                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                      : 'bg-slate-500/15 text-slate-600 dark:text-slate-400 border border-slate-500/30'
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${standbyConfig.enabled ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                  {standbyConfig.enabled ? 'Desvío a Celular Activo' : 'Solo Web'}
+                </span>
+              </div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white mt-0.5 flex items-center gap-2">
+                <span>Asesor de Guardia:</span>
+                <span className="text-[#06a1b9] dark:text-[#80deea] font-extrabold">
+                  {standbyConfig.consultant || 'No asignado'}
+                </span>
+              </h2>
+              <div className="flex flex-wrap items-center gap-4 mt-2 text-xs text-slate-600 dark:text-slate-300">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-semibold text-slate-400">Principal:</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white bg-slate-100 dark:bg-white/10 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-white/10">
+                    {standbyConfig.phone1 ? `+57 ${standbyConfig.phone1}` : 'Sin configurar'}
+                  </span>
+                </div>
+                {standbyConfig.phone2 && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-semibold text-slate-400">Respaldo:</span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white bg-slate-100 dark:bg-white/10 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-white/10">
+                      +57 {standbyConfig.phone2}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                  <span>Estrategia:</span>
+                  <span className="font-medium text-slate-700 dark:text-slate-200">
+                    {standbyConfig.strategy === 'simultaneous' ? '🔔 Simultáneo (ambos)' : standbyConfig.strategy === 'hunt' ? '⏩ Cascada (1º principal)' : 'Solo principal'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-200 dark:border-white/10">
+            <button
+              type="button"
+              onClick={() => handleTestCall(standbyConfig.phone1)}
+              disabled={testingCall || !standbyConfig.phone1}
+              className="flex items-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-white/10 dark:hover:bg-white/20 dark:text-white px-3 py-2 text-xs font-bold transition disabled:opacity-50 cursor-pointer"
+              title="Hace sonar el celular principal con una llamada de prueba"
+            >
+              <span>{testingCall ? 'Llamando...' : '📞 Probar Celular'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setStandbyModalOpen(true)}
+              className="flex items-center gap-1.5 rounded-xl bg-[#06a1b9] hover:bg-[#058b9f] text-white px-4 py-2 text-xs font-bold shadow-md transition active:scale-95 cursor-pointer"
+            >
+              <span>⚙️ Configurar Turno Semanal</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
 
       {/* BANNER DE ENRUTAMIENTO ACTIVO EN VIVO */}
       {schedule && (

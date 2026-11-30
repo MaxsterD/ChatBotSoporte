@@ -229,6 +229,35 @@ class AmiService {
   public async seedHolidays() {
     return this.callLinode('holidays', { sub: 'seed' });
   }
+  public async getStandbyConfig() {
+    return this.callLinode('standby_config', { sub: 'get' });
+  }
+
+  public async setStandbyConfig(config: {
+    phone1?: string;
+    phone2?: string;
+    consultant?: string;
+    strategy?: string;
+    timeout?: number;
+    mode?: string;
+    enabled?: boolean;
+  }) {
+    return this.callLinode('standby_config', {
+      sub: 'save',
+      phone1: config.phone1 || '',
+      phone2: config.phone2 || '',
+      consultant: config.consultant || '',
+      strategy: config.strategy || 'simultaneous',
+      timeout: config.timeout ?? 25,
+      mode: config.mode || 'web_first',
+      enabled: config.enabled !== false ? '1' : '0',
+    });
+  }
+
+  public async testStandbyCall(phone: string) {
+    return this.callLinode('standby_config', { sub: 'test_call', phone });
+  }
 }
+
 
 export const amiService = new AmiService();

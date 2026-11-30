@@ -184,4 +184,40 @@ export const telephonyRoutes: FastifyPluginAsync = async (app) => {
       return reply.code(500).send({ error: err.message || 'Error restableciendo festivos' });
     }
   });
+
+  // Obtener configuración de Standby / Guardia
+  app.get('/standby-config', async (_req, reply) => {
+    try {
+      const res = await amiService.getStandbyConfig();
+      return reply.send(res);
+    } catch (err: any) {
+      return reply.code(500).send({ error: err.message || 'Error obteniendo configuración standby' });
+    }
+  });
+
+  // Guardar configuración de Standby / Guardia
+  app.post('/standby-config', async (req, reply) => {
+    try {
+      const body = parseBody(req.body);
+      const res = await amiService.setStandbyConfig(body);
+      return reply.send(res);
+    } catch (err: any) {
+      return reply.code(500).send({ error: err.message || 'Error guardando configuración standby' });
+    }
+  });
+
+  // Probar llamada a celular de guardia
+  app.post('/standby-test-call', async (req, reply) => {
+    try {
+      const { phone } = parseBody(req.body);
+      if (!phone) {
+        return reply.code(400).send({ error: 'Número telefónico requerido' });
+      }
+      const res = await amiService.testStandbyCall(phone);
+      return reply.send(res);
+    } catch (err: any) {
+      return reply.code(500).send({ error: err.message || 'Error ejecutando llamada de prueba' });
+    }
+  });
 };
+
