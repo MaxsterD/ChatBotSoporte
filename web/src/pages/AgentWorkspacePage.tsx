@@ -1048,7 +1048,7 @@ export function AgentWorkspacePage() {
                                           ) : (
                                             <>
                                               <PlayIcon width={12} height={12} />
-                                              <span>⚡ Build (Aprobar y Ejecutar)</span>
+                                              <span>Aprobar y Ejecutar</span>
                                             </>
                                           )}
                                         </button>

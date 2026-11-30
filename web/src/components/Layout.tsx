@@ -47,13 +47,9 @@ function LayoutContent() {
       <aside className="w-64 border-r border-slate-200 dark:border-white/10 bg-[#001726] flex flex-col p-4 text-white">
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-xl font-black italic tracking-tighter text-[#06a1b9]">⚡SISMA</span>
-            <span className="text-xs font-semibold text-slate-400">®</span>
+            <img src="/sismasalud.png" alt="SismaSalud" className="h-7 w-auto object-contain" />
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
-            <span>Consola de Soporte</span>
-            <span className="rounded bg-[#06a1b9]/20 border border-[#06a1b9]/40 px-1.5 py-0.5 text-[#80deea] font-bold">STAFF</span>
-          </div>
+          <span className="rounded bg-[#06a1b9]/20 border border-[#06a1b9]/40 px-2 py-0.5 text-[10px] text-[#80deea] font-bold tracking-wider">STAFF</span>
         </div>
 
         {/* Theme Switcher similar a SismaSalud (Modo Diurno / Modo Nocturno) */}
@@ -222,7 +218,7 @@ function LayoutContent() {
               }}
               className="rounded-xl bg-white text-slate-900 px-4 py-1.5 text-xs font-black shadow-lg hover:bg-slate-100 transition active:scale-95 cursor-pointer shrink-0 ml-4 flex items-center gap-1.5"
             >
-              <span>⚡</span>
+              <svg className="w-4 h-4 text-amber-500 fill-current" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z"/></svg>
               <span>Activar Sonido y Alertas</span>
             </button>
           </div>
