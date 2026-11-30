@@ -107,7 +107,7 @@ export function CopilotPanel({
   }
 
   return (
-    <aside className="flex h-full w-[400px] shrink-0 flex-col border-l border-slate-200 dark:border-[#1c2f48] bg-white dark:bg-[#0e1927] transition-all">
+    <aside className="fixed inset-0 z-50 md:static md:z-auto md:w-[400px] flex h-full shrink-0 flex-col border-l border-slate-200 dark:border-[#1c2f48] bg-white dark:bg-[#0e1927] transition-all">
       {/* Header del Entorno */}
       <div className="border-b border-slate-200 dark:border-[#1c2f48] bg-gradient-to-r from-slate-50 to-[#e0f7fa]/30 dark:from-[#0a131f] dark:to-[#0e2a3a]/40 px-4 py-3">
         <div className="flex items-center justify-between">

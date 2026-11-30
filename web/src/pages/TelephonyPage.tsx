@@ -411,7 +411,7 @@ export function TelephonyPage() {
   }
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="p-3 sm:p-6 max-w-7xl mx-auto space-y-4 sm:space-y-6 overflow-x-hidden">
       {/* Modal simulador llamada cliente */}
       <StandbyCallModal isOpen={callModalOpen} onClose={() => setCallModalOpen(false)} />
 
@@ -850,7 +850,7 @@ export function TelephonyPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {/* Switcher de Vistas */}
           <div className="flex items-center gap-1.5 bg-slate-200/80 dark:bg-black/40 border border-slate-200 dark:border-white/10 p-1 rounded-xl">
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#06a1b9] text-white shadow-md">
@@ -1166,12 +1166,12 @@ export function TelephonyPage() {
       </div>
 
       {/* FILTROS Y ESTADO DE ASESORES */}
-      <div className="flex items-center justify-between pt-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
         <h2 className="text-base font-bold text-slate-900 dark:text-white">
           Puestos de Asesores ({extensions.length})
         </h2>
 
-        <div className="flex items-center rounded-xl bg-slate-200/80 dark:bg-white/5 p-1 text-xs font-semibold">
+        <div className="flex flex-wrap items-center rounded-xl bg-slate-200/80 dark:bg-white/5 p-1 text-xs font-semibold">
           <button
             type="button"
             onClick={() => setFilter('all')}

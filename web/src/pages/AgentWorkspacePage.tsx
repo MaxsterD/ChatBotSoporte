@@ -585,7 +585,7 @@ export function AgentWorkspacePage() {
   return (
     <div className="flex h-screen min-h-0 flex-1 overflow-hidden bg-slate-100 dark:bg-[#0a131f] text-slate-800 dark:text-[#E0F7FA]">
       {/* 1. Panel Lateral Izquierdo: Historial de Consultas Técnicas */}
-      <aside className="flex w-72 shrink-0 flex-col border-r border-slate-200 dark:border-[#1c2f48] bg-white dark:bg-[#0e1927] transition-colors">
+      <aside className={`w-full md:w-72 shrink-0 flex-col border-r border-slate-200 dark:border-[#1c2f48] bg-white dark:bg-[#0e1927] transition-colors ${activeSessionId ? 'hidden md:flex' : 'flex'}`}>
         <div className="p-3.5 border-b border-slate-200 dark:border-[#1c2f48]">
           <div className="flex items-center justify-between gap-2 mb-2.5">
             <h2 className="text-xs font-bold text-slate-900 dark:text-[#b2ebf2] flex items-center gap-1.5">
@@ -670,11 +670,21 @@ export function AgentWorkspacePage() {
       </aside>
 
       {/* 2. Área Principal de Trabajo y Chat */}
-      <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-50 dark:bg-[#0a131f]">
+      <main className={`min-w-0 flex-1 flex-col overflow-hidden bg-slate-50 dark:bg-[#0a131f] ${activeSessionId ? 'flex' : 'hidden md:flex'}`}>
         {/* Cabecera del Espacio de Trabajo */}
-        <header className="border-b border-slate-200 dark:border-[#1c2f48] bg-white dark:bg-[#0e1927] px-6 py-3 transition-colors flex flex-wrap items-center justify-between gap-3 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#002b49] to-[#06a1b9] text-white shadow-xs">
+        <header className="border-b border-slate-200 dark:border-[#1c2f48] bg-white dark:bg-[#0e1927] px-3.5 sm:px-6 py-3 transition-colors flex flex-wrap items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-2 sm:gap-3">
+            {activeSessionId && (
+              <button
+                type="button"
+                onClick={() => setActiveSessionId(null)}
+                className="md:hidden flex items-center justify-center rounded-lg bg-slate-100 dark:bg-white/10 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-200 text-xs font-bold transition cursor-pointer shrink-0"
+                title="Volver a la lista de consultas"
+              >
+                ← Volver
+              </button>
+            )}
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#002b49] to-[#06a1b9] text-white shadow-xs shrink-0">
               <BotIcon width={20} height={20} />
             </div>
             <div>
@@ -1222,7 +1232,7 @@ export function AgentWorkspacePage() {
               </button>
             </div>
 
-            <div className="flex items-center justify-between px-1 text-[10.5px] text-slate-400">
+            <div className="hidden sm:flex items-center justify-between px-1 text-[10.5px] text-slate-400">
               <span>Presiona <strong>Enter</strong> para enviar, <strong>Shift + Enter</strong> para salto de línea.</span>
               <span>Soporta pegar imágenes directo desde el portapapeles (<strong>Ctrl + V</strong>).</span>
             </div>
