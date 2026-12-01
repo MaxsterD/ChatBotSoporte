@@ -10,7 +10,7 @@
 | :--- | :--- | :--- | :--- |
 | **App Web + Backend + Nginx** | Oracle Cloud (`ubuntu`) | `158.101.118.34` | `soporte.factorres.com`, `soporteclientes.factorres.com`, Fastify (`:4000`, PM2 `chatbotsoporte`), PostgreSQL, túnel AMI `asterisk-tunnel.service` (`127.0.0.1:5038 -> 172.18.0.20:5038`) |
 | **Central Telefónica + Coturn** | Linode (`root`) | `192.155.95.48` | Docker stack `/opt/freepbx` (`freepbx-freepbx-1` FreePBX 17 / Asterisk 21.10.2 en `172.18.0.20`, `freepbx-db-1` MariaDB en `172.18.0.10`), `coturn 4.6.1` en el host |
-| **Troncal SIP Saliente** | Telnyx | `sip.telnyx.com` | Troncal PJSIP `[telnyx]` / `[telnyx_auth]` (`contact_user=<ver pjsip.endpoint_custom_post.conf>`, CallerID verificado `+573005311205`) |
+| **Troncal SIP Saliente** | Telnyx | `sip.telnyx.com` | Troncal PJSIP `[telnyx]` / `[telnyx_auth]` (`contact_user=<ver pjsip.endpoint_custom_post.conf>`, CallerID verificado `+573245760052`) |
 
 > [!IMPORTANT]
 > **Regla crítica de Docker en Linode:** `freepbx-freepbx-1` **NO debe** pasar a `network_mode: host`. Opera en la red bridge `freepbxint` (`172.18.0.0/16`) con IP fija `172.18.0.20` para mantener conectividad DNS hacia `db` (`172.18.0.10`).
@@ -89,7 +89,7 @@ rtpend=18999
   ```
   `from_domain=192.155.95.48` evita que Asterisk envíe el ID hexadecimal del contenedor Docker (si empieza por dígito, JsSIP rechaza los `OPTIONS` de qualify y marca la extensión como `Unavailable`, rompiendo colas y `ChanSpy`).
 * **Troncal `[telnyx]`:**
-  `transport=0.0.0.0-udp`, `context=from-trunk`, `disallow=all`, `allow=alaw,ulaw`, `from_domain=sip.telnyx.com`, `contact_user=<ver pjsip.endpoint_custom_post.conf>`, `callerid=SismaSalud <+573005311205>`, `send_pai=yes`, `send_rpid=yes`, `trust_id_outbound=yes`, `direct_media=no`, `rtp_symmetric=yes`, `force_rport=yes`, `rewrite_contact=yes`, `media_address=192.155.95.48`. Credenciales en `pjsip.auth_custom_post.conf`.
+  `transport=0.0.0.0-udp`, `context=from-trunk`, `disallow=all`, `allow=alaw,ulaw`, `from_domain=sip.telnyx.com`, `contact_user=<ver pjsip.endpoint_custom_post.conf>`, `callerid=SismaSalud <+573245760052>`, `send_pai=yes`, `send_rpid=yes`, `trust_id_outbound=yes`, `direct_media=no`, `rtp_symmetric=yes`, `force_rport=yes`, `rewrite_contact=yes`, `media_address=192.155.95.48`. Credenciales en `pjsip.auth_custom_post.conf`.
 
 ### C. Dialplan, Colas y Horarios (`extensions_custom.conf` + `cron`)
 * **Horarios (`America/Bogota`) en `[from-internal-custom]` (`standby`):**
@@ -100,7 +100,7 @@ rtpend=18999
 * **Traspaso automático de Cola `400` a `500` al cierre de jornada:**
   Script `/usr/local/bin/transfer_400_to_500.sh` ejecutado por `crontab` de `root` a las `17:00` y `22:00` UTC (`12:00` y `17:00` hora Colombia lunes a viernes; `17:00` UTC = `12:00` COL sábados).
 * **Marcación saliente a clientes (`_3XXXXXXXXX`, `_573XXXXXXXXX`, `_00573XXXXXXXXX`, `_60XXXXXXXX`):**
-  Enruta por `PJSIP/+57${EXTEN}@telnyx` con CallerID `"SismaSalud" <+573005311205>` y subrutina `[add_header_telnyx]`.
+  Enruta por `PJSIP/+57${EXTEN}@telnyx` con CallerID `"SismaSalud" <+573245760052>` y subrutina `[add_header_telnyx]`.
 * **Logs persistentes (`asterisk.conf`):** `verbose = 3` activado; `/var/log/asterisk/full` registra eventos completos de llamadas.
 
 ---

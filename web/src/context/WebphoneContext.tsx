@@ -717,7 +717,7 @@ export function WebphoneProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // Normalizar número a 10 dígitos para celular Colombia (ej: 3005311205)
+      // Normalizar número a 10 dígitos para celular Colombia (ej: 3245760052)
       let dialedNum = cleanNum;
       if (dialedNum.length === 12 && dialedNum.startsWith('57')) {
         dialedNum = dialedNum.substring(2);

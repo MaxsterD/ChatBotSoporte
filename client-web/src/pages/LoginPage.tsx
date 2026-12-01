@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CALLS_ONLY_MODE, getSavedCredentials } from '../api';
 import { useSession } from '../context/SessionContext';
 import { useTheme } from '../context/ThemeContext';
 
@@ -12,11 +13,17 @@ const DEMO_ACCOUNTS = [
 export function LoginPage() {
   const { login, register } = useSession();
   const { isDark, toggleTheme } = useTheme();
+  const savedCreds = getSavedCredentials();
 
   const [mode, setMode] = useState<Mode>('login');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('cliente@sismasalud.demo');
-  const [password, setPassword] = useState('demo1234');
+  const [name, setName] = useState(savedCreds?.name || '');
+  const [phone, setPhone] = useState(savedCreds?.phone || '');
+  const [email, setEmail] = useState(
+    savedCreds?.email ?? (CALLS_ONLY_MODE ? '' : 'cliente@sismasalud.demo')
+  );
+  const [password, setPassword] = useState(
+    savedCreds?.password ?? (CALLS_ONLY_MODE ? '' : 'demo1234')
+  );
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -25,6 +32,9 @@ export function LoginPage() {
     setError(null);
 
     const cleanEmail = email.trim().toLowerCase();
+    const cleanPhone = phone.trim();
+    const phoneDigits = cleanPhone.replace(/[^0-9]/g, '');
+
     if (!cleanEmail.includes('@')) {
       setError('Escribe un correo electrónico válido.');
       return;
@@ -33,9 +43,15 @@ export function LoginPage() {
       setError('La contraseña debe tener al menos 6 caracteres.');
       return;
     }
-    if (mode === 'register' && name.trim().length < 2) {
-      setError('Escribe tu nombre o el de tu clínica/IPS.');
-      return;
+    if (mode === 'register') {
+      if (name.trim().length < 2) {
+        setError('Escribe tu nombre completo o el de tu clínica/IPS.');
+        return;
+      }
+      if (phoneDigits.length < 7) {
+        setError('Ingresa un número de teléfono válido (mínimo 7 dígitos).');
+        return;
+      }
     }
 
     setLoading(true);
@@ -43,7 +59,7 @@ export function LoginPage() {
       if (mode === 'login') {
         await login(cleanEmail, password);
       } else {
-        await register(name, cleanEmail, password);
+        await register(name.trim(), cleanEmail, cleanPhone, password);
       }
     } catch (err: any) {
       setError(err?.message || 'Error al iniciar sesión.');
@@ -87,7 +103,9 @@ export function LoginPage() {
               {mode === 'login' ? 'Centro de Asistencia' : 'Registro de Cliente'}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Atención técnica directa para usuarios de clínicas e IPS
+              {CALLS_ONLY_MODE
+                ? 'Atención telefónica directa para usuarios de clínicas e IPS'
+                : 'Atención técnica directa para usuarios de clínicas e IPS'}
             </p>
           </div>
 
@@ -96,7 +114,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => { setMode('login'); setError(null); }}
-              className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
+              className={`flex-1 py-2 text-xs font-bold rounded-lg transition cursor-pointer ${
                 mode === 'login'
                   ? 'bg-white dark:bg-[#1a2c47] text-slate-900 dark:text-white shadow-sm'
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
@@ -107,7 +125,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => { setMode('register'); setError(null); }}
-              className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
+              className={`flex-1 py-2 text-xs font-bold rounded-lg transition cursor-pointer ${
                 mode === 'register'
                   ? 'bg-white dark:bg-[#1a2c47] text-slate-900 dark:text-white shadow-sm'
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
@@ -126,24 +144,40 @@ export function LoginPage() {
           {/* Formulario */}
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'register' && (
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Nombre Completo / Institución
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Ej: Clínica Los Andes"
-                  className="w-full rounded-xl border border-slate-200 dark:border-[#223854] bg-slate-50 dark:bg-[#0c1624] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#06a1b9]"
-                />
-              </div>
+              <>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Nombre Completo / Institución
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Ej: Juan Pérez · Clínica Los Andes"
+                    className="w-full rounded-xl border border-slate-200 dark:border-[#223854] bg-slate-50 dark:bg-[#0c1624] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#06a1b9]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Teléfono / Celular
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="Ej: 3001234567"
+                    className="w-full rounded-xl border border-slate-200 dark:border-[#223854] bg-slate-50 dark:bg-[#0c1624] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#06a1b9]"
+                  />
+                </div>
+              </>
             )}
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Correo Institucional
+                Correo Electrónico
               </label>
               <input
                 type="email"
@@ -162,12 +196,20 @@ export function LoginPage() {
               <input
                 type="password"
                 required
+                minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="Mínimo 6 caracteres"
                 className="w-full rounded-xl border border-slate-200 dark:border-[#223854] bg-slate-50 dark:bg-[#0c1624] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#06a1b9]"
               />
             </div>
+
+            {mode === 'login' && savedCreds?.email && (
+              <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1.5">
+                <span>✓</span>
+                <span>Credenciales guardadas en este navegador listas para ingresar.</span>
+              </div>
+            )}
 
             <button
               type="submit"
@@ -179,13 +221,13 @@ export function LoginPage() {
               ) : mode === 'login' ? (
                 <span>Ingresar al Portal</span>
               ) : (
-                <span>Registrarme</span>
+                <span>Registrarme e Ingresar</span>
               )}
             </button>
           </form>
 
-          {/* Accesos Demo */}
-          {mode === 'login' && (
+          {/* Accesos Demo (solo fuera de modo preproducción solo-llamadas) */}
+          {!CALLS_ONLY_MODE && mode === 'login' && (
             <div className="mt-5 pt-4 border-t border-slate-100 dark:border-[#1c2f48]">
               <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 text-center">
                 Accesos de Demostración

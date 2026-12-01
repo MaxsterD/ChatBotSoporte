@@ -42,6 +42,7 @@ export function StandbyCallModal({ isOpen, onClose, isConventional }: StandbyCal
   // Datos de identificación tomados automáticamente del usuario registrado
   const clientName = session?.user?.name || 'Cliente';
   const clientEmail = session?.user?.email || '';
+  const clientPhone = session?.user?.phone || 'WebRTC';
 
   const phoneRef = useRef<JsSIP.UA | null>(null);
   const sessionRef = useRef<any>(null);
@@ -303,7 +304,7 @@ export function StandbyCallModal({ isOpen, onClose, isConventional }: StandbyCal
 
     const finalName = clientName;
     const finalClinic = clientName;
-    const finalPhone = 'WebRTC';
+    const finalPhone = clientPhone;
     const finalEmail = clientEmail;
 
     fetch(`${API_URL}/api/telephony/caller-info`, {

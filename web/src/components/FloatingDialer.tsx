@@ -151,7 +151,7 @@ export function FloatingDialer() {
                   Llamar a Cliente
                 </h3>
                 <span className="text-[10px] text-slate-400 dark:text-slate-500 block">
-                  Vía Telnyx (+57 3005311205)
+                  Vía Telnyx (+57 3245760052)
                 </span>
               </div>
             </div>

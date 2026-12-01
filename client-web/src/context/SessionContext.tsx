@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, getStoredSession, saveSession, setUnauthorizedHandler } from '../api';
+import { api, getStoredSession, saveClientCredentials, saveSession, setUnauthorizedHandler } from '../api';
 import type { Session, User } from '../types';
 
 interface SessionContextType {
@@ -7,7 +7,7 @@ interface SessionContextType {
   user: User | null;
   loading: boolean;
   login: (email: string, pass: string) => Promise<void>;
-  register: (name: string, email: string, pass: string) => Promise<void>;
+  register: (name: string, email: string, phone: string, pass: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -29,14 +29,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setSession(null);
     });
 
-    // Validar token activo con /auth/me
     if (session) {
       api.me()
         .then((res) => {
-          setSession((prev) => (prev ? { ...prev, user: res.user } : null));
+          setSession((prev) => {
+            if (!prev) return null;
+            const updated = { ...prev, user: res.user };
+            saveSession(updated);
+            return updated;
+          });
         })
         .catch(() => {
-          // Token ya no es válido
           setSession(null);
           saveSession(null);
         })
@@ -49,12 +52,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const login = async (email: string, pass: string) => {
     const res = await api.login(email, pass);
     saveSession(res);
+    saveClientCredentials({
+      name: res.user.name,
+      email: res.user.email,
+      phone: res.user.phone ?? undefined,
+      password: pass,
+    });
     setSession(res);
   };
 
-  const register = async (name: string, email: string, pass: string) => {
-    const res = await api.register(name, email, pass);
+  const register = async (name: string, email: string, phone: string, pass: string) => {
+    const res = await api.register(name, email, phone, pass);
     saveSession(res);
+    saveClientCredentials({
+      name: res.user.name,
+      email: res.user.email,
+      phone: res.user.phone ?? phone,
+      password: pass,
+    });
     setSession(res);
   };
 

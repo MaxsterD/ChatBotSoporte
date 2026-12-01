@@ -82,7 +82,7 @@ export async function rotateRefreshToken(token: string) {
   const user = stored.user;
   const refresh = await issueRefreshToken(user.id);
   return {
-    user: { id: user.id, name: user.name, email: user.email, role: user.role },
+    user: publicUser(user),
     accessToken: signAccessToken(user),
     refreshToken: refresh.token,
     refreshTokenExpiresAt: refresh.expiresAt,
@@ -101,6 +101,7 @@ export function publicUser(user: Partial<User>) {
     id: user.id!,
     name: user.name!,
     email: user.email!,
+    phone: user.phone ?? null,
     role: user.role!,
     createdAt: user.createdAt,
     sipExtension: user.sipExtension ?? null,

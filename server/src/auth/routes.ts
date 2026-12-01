@@ -42,7 +42,8 @@ export async function authRoutes(app: FastifyInstance) {
       z.object({
         name: z.string().trim().min(2).max(80),
         email: z.string().trim().email().max(160),
-        password: z.string().min(8).max(120),
+        phone: z.string().trim().min(7).max(30).optional(),
+        password: z.string().min(6).max(120),
       }),
       request.body,
     );
@@ -55,6 +56,7 @@ export async function authRoutes(app: FastifyInstance) {
       data: {
         name: body.name,
         email,
+        phone: body.phone || null,
         passwordHash: await hashPassword(body.password),
         role: 'CLIENTE',
       },

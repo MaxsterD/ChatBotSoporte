@@ -1,6 +1,36 @@
 import type { BusinessHoursStatus, ChatDetail, ChatSummary, Message, Session } from './types';
 
+export const CALLS_ONLY_MODE =
+  String((import.meta as any).env?.VITE_CALLS_ONLY ?? 'false').toLowerCase() === 'true';
+
 const SESSION_KEY = 'sismacliente.session.v1';
+const SAVED_CREDENTIALS_KEY = 'sismacliente.credentials.v1';
+
+export interface SavedClientCredentials {
+  name?: string;
+  email: string;
+  phone?: string;
+  password: string;
+}
+
+export function getSavedCredentials(): SavedClientCredentials | null {
+  try {
+    const raw = localStorage.getItem(SAVED_CREDENTIALS_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveClientCredentials(creds: SavedClientCredentials | null) {
+  try {
+    if (creds) {
+      localStorage.setItem(SAVED_CREDENTIALS_KEY, JSON.stringify(creds));
+    } else {
+      localStorage.removeItem(SAVED_CREDENTIALS_KEY);
+    }
+  } catch {}
+}
 
 export function getStoredSession(): Session | null {
   try {
@@ -154,10 +184,10 @@ export const api = {
   login(email: string, password: string) {
     return request<Session>('/auth/login', { method: 'POST', body: { email, password } }, false);
   },
-  register(name: string, email: string, password: string) {
+  register(name: string, email: string, phone: string, password: string) {
     return request<Session>(
       '/auth/register',
-      { method: 'POST', body: { name, email, password } },
+      { method: 'POST', body: { name, email, phone, password } },
       false,
     );
   },

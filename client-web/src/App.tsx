@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { CALLS_ONLY_MODE } from './api';
 import { ThemeProvider } from './context/ThemeContext';
 import { SessionProvider, useSession } from './context/SessionContext';
 import { RealtimeProvider } from './context/RealtimeContext';
 import { LoginPage } from './pages/LoginPage';
 import { ChatListPage } from './pages/ChatListPage';
 import { ChatDetailPage } from './pages/ChatDetailPage';
+import { CallsOnlyPage } from './pages/CallsOnlyPage';
 
 function MainRouter() {
   const { session, loading } = useSession();
@@ -21,6 +23,10 @@ function MainRouter() {
 
   if (!session) {
     return <LoginPage />;
+  }
+
+  if (CALLS_ONLY_MODE) {
+    return <CallsOnlyPage />;
   }
 
   if (activeChatId) {
