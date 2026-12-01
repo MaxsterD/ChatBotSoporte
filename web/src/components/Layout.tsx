@@ -40,6 +40,7 @@ function LayoutContent() {
   const navigate = useNavigate();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
 
   async function handleLogout() {
     await logout();
@@ -51,79 +52,23 @@ function LayoutContent() {
   return (
     <div className="flex flex-col md:flex-row h-full min-h-screen bg-slate-100 dark:bg-[#0a131f] transition-colors duration-200 overflow-x-hidden">
       {/* 1. BARRA SUPERIOR PARA CELULARES Y TABLETS (< md) */}
-      <header className="md:hidden sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 dark:border-white/10 bg-[#001726] px-4 py-3 text-white shadow-md">
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-slate-200 hover:bg-white/20 hover:text-white transition cursor-pointer"
-            aria-label="Abrir menú de navegación"
-          >
-            {mobileMenuOpen ? (
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            ) : (
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            )}
-          </button>
-          <img src="/sismasalud.png" alt="SismaSalud" className="h-6 w-auto object-contain" />
-          <span className="rounded bg-[#06a1b9]/20 border border-[#06a1b9]/40 px-1.5 py-0.5 text-[9px] text-[#80deea] font-bold tracking-wider">
-            STAFF
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {user?.sipExtension && (
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                isRegistered
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-              }`}
-              title={isRegistered ? `Extensión ${user.sipExtension} activa` : `Extensión ${user.sipExtension} conectando`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${isRegistered ? 'bg-emerald-400' : 'bg-amber-400 animate-ping'}`} />
-              Ext. {user.sipExtension}
-            </span>
-          )}
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 transition cursor-pointer"
-            title={isDark ? 'Modo Diurno' : 'Modo Nocturno'}
-          >
-            {isDark ? (
-              <SunIcon width={14} height={14} className="text-amber-300" />
-            ) : (
-              <MoonIcon width={14} height={14} className="text-[#80deea]" />
-            )}
-          </button>
-
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1d71b6] text-xs font-bold text-white shadow-xs">
-            {initials(user?.name)}
-          </div>
-        </div>
-      </header>
+      
 
       {/* 2. TELÓN DE FONDO (BACKDROP) PARA MÓVIL */}
       {mobileMenuOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs md:hidden animate-fade-in"
-          onClick={closeMobile}
+          onClick={() => { closeMobile(); setDesktopSidebarOpen(false); }}
         />
       )}
 
       {/* 3. BARRA LATERAL (SIDEBAR ESCRITORIO + CAJÓN DESLIZABLE MÓVIL) */}
       <aside
         className={`
-          fixed md:static inset-y-0 left-0 z-50 w-72 md:w-64 shrink-0
-          transform transition-transform duration-300 ease-in-out
-          ${mobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0'}
-          border-r border-slate-200 dark:border-white/10 bg-[#001726] flex flex-col p-4 text-white overflow-y-auto
+          fixed md:static inset-y-0 left-0 z-50 w-72 shrink-0
+          transform transition-all duration-300 ease-in-out overflow-hidden
+          ${mobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0'} ${desktopSidebarOpen ? 'p-4 md:w-64 md:p-4 md:opacity-100' : 'p-4 md:w-0 md:p-0 md:border-r-0 md:opacity-0'}
+          border-r border-slate-200 dark:border-white/10 bg-[#001726] flex flex-col text-white overflow-y-auto
         `}
       >
         <div className="mb-6 flex items-center justify-between">
@@ -136,8 +81,8 @@ function LayoutContent() {
             </span>
             <button
               type="button"
-              onClick={closeMobile}
-              className="md:hidden flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-slate-300 hover:text-white transition cursor-pointer"
+              onClick={() => { closeMobile(); setDesktopSidebarOpen(false); }}
+              className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-slate-300 hover:text-white transition cursor-pointer" 
               title="Cerrar menú"
             >
               ✕
@@ -296,6 +241,63 @@ function LayoutContent() {
 
       {/* 4. CONTENIDO PRINCIPAL */}
       <main className="flex min-w-0 flex-1 flex-col bg-slate-100 dark:bg-[#0a131f] text-slate-800 dark:text-[#E0F7FA] transition-colors duration-200 overflow-x-hidden">
+        <header className={`${desktopSidebarOpen ? 'md:hidden' : ''} sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 dark:border-white/10 bg-[#001726] px-4 py-3 text-white shadow-md`}>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => { setMobileMenuOpen(!mobileMenuOpen); setDesktopSidebarOpen(true); }}
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-slate-200 hover:bg-white/20 hover:text-white transition cursor-pointer"
+            aria-label="Abrir menú de navegación"
+          >
+            {mobileMenuOpen ? (
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            ) : (
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            )}
+          </button>
+          <img src="/sismasalud.png" alt="SismaSalud" className="h-6 w-auto object-contain" />
+          <span className="rounded bg-[#06a1b9]/20 border border-[#06a1b9]/40 px-1.5 py-0.5 text-[9px] text-[#80deea] font-bold tracking-wider">
+            STAFF
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {user?.sipExtension && (
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                isRegistered
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+              }`}
+              title={isRegistered ? `Extensión ${user.sipExtension} activa` : `Extensión ${user.sipExtension} conectando`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${isRegistered ? 'bg-emerald-400' : 'bg-amber-400 animate-ping'}`} />
+              Ext. {user.sipExtension}
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 transition cursor-pointer"
+            title={isDark ? 'Modo Diurno' : 'Modo Nocturno'}
+          >
+            {isDark ? (
+              <SunIcon width={14} height={14} className="text-amber-300" />
+            ) : (
+              <MoonIcon width={14} height={14} className="text-[#80deea]" />
+            )}
+          </button>
+
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1d71b6] text-xs font-bold text-white shadow-xs">
+            {initials(user?.name)}
+          </div>
+        </div>
+      </header>
         {user?.sipExtension && (!audioUnlocked || !notificationGranted) && (
           <div className="bg-gradient-to-r from-amber-600 via-sky-700 to-emerald-700 text-white p-3 sm:px-4 sm:py-2.5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 z-30 animate-fade-in">
             <div className="flex items-center gap-2.5">

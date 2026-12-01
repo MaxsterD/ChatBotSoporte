@@ -1,3 +1,4 @@
+import { requireStaff } from '../auth/routes';
 import { prisma } from '../db';
 import type { FastifyPluginAsync } from 'fastify';
 import { amiService } from './amiService';
@@ -192,7 +193,7 @@ export const telephonyRoutes: FastifyPluginAsync = async (app) => {
   });
 
   // Restablecer festivos predeterminados
-  app.post('/holidays/seed', async (_req, reply) => {
+  app.post('/holidays/seed', async (req, reply) => {
     try {
       const res = await amiService.seedHolidays();
       return reply.send(res);
@@ -346,5 +347,46 @@ ZADARMA_API_SECRET=${s}`;
       return reply.code(500).send({ error: err.message || 'Error ejecutando llamada de prueba' });
     }
   });
-};
 
+  // Historial de llamadas salientes por usuario autenticado
+  app.get('/outbound-history', async (req, reply) => {
+    try {
+      const user = requireStaff(req);
+      const rows = await prisma.callAuditLog.findMany({
+        where: { advisorId: user.id, callId: { startsWith: 'outbound-' } },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+        select: { id: true, clientPhone: true, clientName: true, createdAt: true },
+      });
+      return reply.send({ ok: true, history: rows });
+    } catch (err: any) {
+      app.log.error(err, 'Error en GET /outbound-history');
+      return reply.code(err?.statusCode || 401).send({ error: err?.message || 'No autorizado' });
+    }
+  });
+
+  app.post('/outbound-history', async (req, reply) => {
+    try {
+      const user = requireStaff(req);
+      const { phone, name } = parseBody(req.body);
+      if (!phone) return reply.code(400).send({ error: 'Teléfono requerido' });
+      const row = await prisma.callAuditLog.create({
+        data: {
+          callId: `outbound-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          clientName: String(name || `Cliente (+57 ${phone})`),
+          clientPhone: String(phone),
+          advisorId: user.id,
+          advisorName: user.name,
+          status: 'COMPLETED',
+          outcome: 'OUTBOUND_CALL',
+          startedAt: new Date(),
+        },
+      });
+      app.log.info({ userId: user.id, phone }, 'Llamada saliente registrada en historial');
+      return reply.send({ ok: true, item: row });
+    } catch (err: any) {
+      app.log.error(err, 'Error en POST /outbound-history');
+      return reply.code(err?.statusCode || 401).send({ error: err?.message || 'No autorizado' });
+    }
+  });
+};

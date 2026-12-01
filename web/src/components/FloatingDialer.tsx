@@ -11,6 +11,25 @@ export function FloatingDialer() {
   const [phoneInput, setPhoneInput] = useState('');
   const [clientNameInput] = useState('');
   const [isCalling, setIsCalling] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [callHistory, setCallHistory] = useState<Array<{ num: string; name: string; at: string }>>([]);
+
+  useEffect(() => {
+    if (!showHistory) return;
+    api<any>('/api/telephony/outbound-history')
+      .then((d) => {
+        if (d?.ok && Array.isArray(d.history)) {
+          setCallHistory(
+            d.history.map((h: any) => ({
+              num: h.clientPhone || '',
+              name: h.clientName || '',
+              at: new Date(h.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, [showHistory]);
   const [statusMsg, setStatusMsg] = useState('');
 
   // Sincronizar estado si hay llamada activa en el Webphone
@@ -48,6 +67,13 @@ export function FloatingDialer() {
 
     setStatusMsg('');
     setIsCalling(true);
+    const entry = { num: phoneInput.replace(/[^0-9]/g, ""), name: phoneInput, at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
+    const nextHist = [entry, ...callHistory].slice(0, 20);
+    setCallHistory(nextHist);
+    api('/api/telephony/outbound-history', {
+      method: 'POST',
+      body: JSON.stringify({ phone: entry.num, name: entry.name }),
+    }).catch(() => {});
 
     // 1. Si el Webphone está registrado en el navegador, intentar llamar directo por WebRTC
     if (isRegistered && makeCall) {
@@ -125,7 +151,7 @@ export function FloatingDialer() {
                   Llamar a Cliente
                 </h3>
                 <span className="text-[10px] text-slate-400 dark:text-slate-500 block">
-                  Vía Zadarma (+57 3168222396)
+                  Vía Telnyx (+57 3005311205)
                 </span>
               </div>
             </div>
@@ -157,7 +183,7 @@ export function FloatingDialer() {
               <span className="inline-block animate-bounce text-2xl">🗣️</span>
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block">
-                  Llamada en Curso
+                  {activeCall.isRinging ? 'Timbrando...' : 'Llamada en Curso'}
                 </span>
                 <p className="text-sm font-black text-slate-900 dark:text-white mt-0.5 truncate">
                   {activeCall.callerName || activeCall.callerNum}
@@ -261,15 +287,48 @@ export function FloatingDialer() {
                 </div>
               )}
 
-              {/* Botón de Llamar */}
-              <button
-                type="submit"
-                disabled={!phoneInput || isCalling}
-                className="w-full rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white py-2.5 text-xs font-black shadow-lg transition active:scale-95 cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span>📞</span>
-                <span>{isCalling ? 'Conectando llamada...' : 'Llamar a Cliente (+57)'}</span>
-              </button>
+              {/* Botón de Llamar + Historial */}
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={!phoneInput || isCalling}
+                  className="flex-1 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white py-2.5 text-xs font-black shadow-lg transition active:scale-95 cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <span>📞</span>
+                  <span>{isCalling ? 'Conectando...' : 'Llamar a Cliente (+57)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowHistory((v) => !v)}
+                  title="Ver historial de llamadas salientes"
+                  className="px-3 py-2.5 rounded-2xl border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-200 font-bold text-xs hover:bg-slate-200 dark:hover:bg-white/10 transition cursor-pointer"
+                >
+                  🕒 Historial
+                </button>
+              </div>
+              {showHistory && (
+                <div className="mt-2 max-h-40 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/20 p-2 space-y-1.5">
+                  {callHistory.length === 0 ? (
+                    <p className="text-[11px] text-slate-400 text-center py-2">Sin llamadas salientes recientes</p>
+                  ) : (
+                    callHistory.map((h, i) => (
+                      <div key={i} className="flex items-center justify-between text-[11px] px-2 py-1 rounded-lg hover:bg-white/60 dark:hover:bg-white/5">
+                        <div>
+                          <span className="font-bold text-slate-700 dark:text-slate-200">+57 {h.num}</span>
+                          <span className="ml-2 text-slate-400">{h.at}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { setPhoneInput(h.num); setShowHistory(false); }}
+                          className="text-[#06a1b9] font-semibold hover:underline cursor-pointer"
+                        >
+                          Marcar
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
             </form>
           )}
         </div>

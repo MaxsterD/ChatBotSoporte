@@ -3,6 +3,17 @@ import * as JsSIP from 'jssip';
 import { useAuth } from './AuthContext';
 import { api } from '../lib/api';
 
+function getWebRtcIceServers(): RTCIceServer[] {
+  const servers: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302'] }];
+  const turnUrl = (import.meta.env.VITE_TURN_URL as string | undefined)?.trim();
+  const turnUser = (import.meta.env.VITE_TURN_USERNAME as string | undefined)?.trim();
+  const turnCred = (import.meta.env.VITE_TURN_CREDENTIAL as string | undefined)?.trim();
+  if (turnUrl && turnUser && turnCred) {
+    servers.push({ urls: [turnUrl], username: turnUser, credential: turnCred });
+  }
+  return servers;
+}
+
 class HtmlRingtone {
   public audio: HTMLAudioElement | null = null;
   private isRinging = false;
@@ -110,6 +121,8 @@ export interface ActiveCallInfo {
   email?: string;
   duration: number;
   isMuted: boolean;
+  isRinging?: boolean;
+  isOutbound?: boolean;
 }
 
 interface WebphoneContextType {
@@ -135,6 +148,41 @@ interface WebphoneContextType {
 }
 
 const WebphoneContext = createContext<WebphoneContextType | null>(null);
+
+
+function attachIceGatheringHelper(session: any, label: string) {
+  let iceDone = false;
+  let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+  let latestReady: (() => void) | null = null;
+
+  const finish = () => {
+    if (iceDone) return;
+    iceDone = true;
+    if (fallbackTimer) {
+      clearTimeout(fallbackTimer);
+      fallbackTimer = null;
+    }
+    if (latestReady) {
+      try {
+        latestReady();
+      } catch {}
+    }
+  };
+
+  session.on('icecandidate', (eventData: any) => {
+    const cand = eventData.candidate?.candidate || '';
+    console.log(`[${label}] ICE candidate:`, cand || '(complete)');
+    if (typeof eventData.ready === 'function') {
+      latestReady = eventData.ready;
+    }
+    if (iceDone || !latestReady) return;
+    if (cand.includes('typ relay') || !eventData.candidate) {
+      finish();
+    } else if (!fallbackTimer) {
+      fallbackTimer = setTimeout(finish, cand.includes('typ srflx') ? 600 : 1200);
+    }
+  });
+}
 
 export function WebphoneProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -325,13 +373,8 @@ export function WebphoneProvider({ children }: { children: ReactNode }) {
           } catch (_) {}
         }
 
-        // 5. CRÍTICO: Resolver recolección ICE de inmediato para enviar el 200 OK sin demoras
-        session.on('icecandidate', (eventData: any) => {
-          console.log('[Webphone] ICE candidate detectado:', eventData.candidate?.candidate);
-          if (typeof eventData.ready === 'function') {
-            eventData.ready();
-          }
-        });
+        // 5. Esperar candidato TURN relay / srflx antes de enviar 200 OK
+        attachIceGatheringHelper(session, 'Webphone Incoming');
 
         // 6. Vincular audio remoto inmediatamente cuando se cree el peerconnection
         session.on('peerconnection', (pData: any) => {
@@ -414,7 +457,7 @@ export function WebphoneProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (activeCall) {
       activeTimerRef.current = setInterval(() => {
-        setActiveCall((prev) => (prev ? { ...prev, duration: prev.duration + 1 } : null));
+        setActiveCall((prev) => (prev && !prev.isRinging ? { ...prev, duration: prev.duration + 1 } : prev));
       }, 1000);
     } else {
       if (activeTimerRef.current) clearInterval(activeTimerRef.current);
@@ -532,7 +575,7 @@ export function WebphoneProvider({ children }: { children: ReactNode }) {
         mediaStream: stream,
         mediaConstraints: { audio: true, video: false },
         pcConfig: {
-          iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }],
+          iceServers: getWebRtcIceServers(),
         },
       });
       api('/api/telephony/answered', {
@@ -680,11 +723,86 @@ export function WebphoneProvider({ children }: { children: ReactNode }) {
         dialedNum = dialedNum.substring(2);
       }
       const targetUri = `sip:${dialedNum}@192.155.95.48`;
+      let iceDone = false;
+      let iceTimer: ReturnType<typeof setTimeout> | null = null;
+      let latestIceReady: (() => void) | null = null;
+      const finishIce = () => {
+        if (iceDone) return;
+        iceDone = true;
+        if (iceTimer) {
+          clearTimeout(iceTimer);
+          iceTimer = null;
+        }
+        if (latestIceReady) {
+          try {
+            latestIceReady();
+          } catch {}
+        }
+      };
+
       const options = {
         mediaStream: stream,
         mediaConstraints: { audio: true, video: false },
         pcConfig: {
-          iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }],
+          iceServers: getWebRtcIceServers(),
+        },
+        eventHandlers: {
+          icecandidate: (eventData: any) => {
+            const cand = eventData.candidate?.candidate || '';
+            console.log('[Webphone Outbound] ICE candidate:', cand || '(complete)');
+            if (typeof eventData.ready === 'function') {
+              latestIceReady = eventData.ready;
+            }
+            if (iceDone || !latestIceReady) return;
+            if (cand.includes('typ relay') || !eventData.candidate) {
+              finishIce();
+            } else if (!iceTimer) {
+              iceTimer = setTimeout(finishIce, cand.includes('typ srflx') ? 600 : 1200);
+            }
+          },
+          peerconnection: (pData: any) => {
+            const pc = pData.peerconnection as RTCPeerConnection;
+            console.log('[Webphone Outbound] PeerConnection creado, vinculando audio remoto...');
+            pc.addEventListener('iceconnectionstatechange', () => {
+              console.log('[Webphone Outbound] ICE state:', pc.iceConnectionState);
+            });
+            pc.addEventListener('track', (e: RTCTrackEvent) => {
+              console.log('[Webphone] Pista de audio remoto de llamada saliente recibida:', e.track);
+              const remoteStream = (e.streams && e.streams.length > 0 && e.streams[0])
+                ? e.streams[0]
+                : new MediaStream([e.track]);
+
+              if (audioRef.current) {
+                audioRef.current.srcObject = remoteStream;
+                audioRef.current.volume = 1.0;
+                audioRef.current.play().catch((err) => console.warn('[Webphone] Audio play error:', err));
+              }
+
+              e.track.onunmute = () => {
+                if (audioRef.current) {
+                  audioRef.current.play().catch(console.warn);
+                }
+              };
+            });
+          },
+          progress: () => {
+            console.log('[Webphone] Llamada saliente en progreso (timbrando en destino)...');
+          },
+          confirmed: () => {
+            console.log('[Webphone] Llamada saliente contestada con éxito');
+            setActiveCall((prev) => (prev ? { ...prev, isRinging: false, duration: 0 } : null));
+            if (audioRef.current && audioRef.current.paused && audioRef.current.srcObject) {
+              audioRef.current.play().catch(console.warn);
+            }
+          },
+          ended: () => {
+            console.log('[Webphone] Llamada saliente terminada');
+            cleanupCall('OUTBOUND_ENDED');
+          },
+          failed: (e: any) => {
+            console.warn('[Webphone] Llamada saliente falló:', e?.cause, e);
+            cleanupCall('OUTBOUND_FAILED');
+          },
         },
       };
 
@@ -697,28 +815,8 @@ export function WebphoneProvider({ children }: { children: ReactNode }) {
         callerName: targetName || `Cliente (+57 ${dialedNum})`,
         duration: 0,
         isMuted: false,
-      });
-
-      session.connection.addEventListener('track', (e: any) => {
-        if (audioRef.current && e.streams[0]) {
-          audioRef.current.srcObject = e.streams[0];
-          audioRef.current.play().catch(console.warn);
-        }
-      });
-
-      session.on('progress', () => {
-        console.log('[Webphone] Llamada saliente en progreso (timbrando en destino)...');
-      });
-      session.on('confirmed', () => {
-        console.log('[Webphone] Llamada saliente contestada con éxito');
-      });
-      session.on('ended', () => {
-        console.log('[Webphone] Llamada saliente terminada');
-        cleanupCall('OUTBOUND_ENDED');
-      });
-      session.on('failed', (e: any) => {
-        console.warn('[Webphone] Llamada saliente falló:', e?.cause, e);
-        cleanupCall('OUTBOUND_FAILED');
+        isRinging: true,
+        isOutbound: true,
       });
     } catch (err: any) {
       console.error('[Webphone] Error originando llamada:', err);

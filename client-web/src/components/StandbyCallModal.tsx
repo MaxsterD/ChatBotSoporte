@@ -4,6 +4,17 @@ import { API_URL } from '../api';
 import { useSession } from '../context/SessionContext';
 import { useSupportSchedule } from '../hooks/useSupportSchedule';
 
+function getWebRtcIceServers(): RTCIceServer[] {
+  const servers: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302'] }];
+  const turnUrl = (import.meta.env.VITE_TURN_URL as string | undefined)?.trim();
+  const turnUser = (import.meta.env.VITE_TURN_USERNAME as string | undefined)?.trim();
+  const turnCred = (import.meta.env.VITE_TURN_CREDENTIAL as string | undefined)?.trim();
+  if (turnUrl && turnUser && turnCred) {
+    servers.push({ urls: [turnUrl], username: turnUser, credential: turnCred });
+  }
+  return servers;
+}
+
 interface StandbyCallModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -118,20 +129,20 @@ export function StandbyCallModal({ isOpen, onClose, isConventional }: StandbyCal
         const data = await res.json();
 
         // 1. Actualizar posición en cola específicamente para este llamante
-        const myClinic = clientName.trim().toLowerCase();
         const myName = clientName.trim().toLowerCase();
-        const callersList = data.queue?.callers || [];
+        const targetQueue = conventional ? (data.queues?.['400'] || data.queue) : (data.queues?.['500'] || data.queue);
+        const callersList = targetQueue?.callers || data.queue?.callers || [];
 
         let foundPos = 0;
         if (Array.isArray(callersList) && callersList.length > 0) {
           const match = callersList.find((c: any) => {
             const cName = (c.callerName || '').toLowerCase();
-            return (myClinic && cName.includes(myClinic)) || (myName && cName.includes(myName));
+            return myName && cName.includes(myName);
           });
           if (match && match.position) {
             foundPos = match.position;
           } else {
-            foundPos = callersList[0]?.position || 1;
+            foundPos = callersList.length;
           }
         } else if (data.callsWaiting && data.callsWaiting > 0) {
           foundPos = data.callsWaiting;
@@ -141,7 +152,15 @@ export function StandbyCallModal({ isOpen, onClose, isConventional }: StandbyCal
           setQueuePosition(foundPos);
         }
 
-        // 2. Detectar si un asesor está timbrando en este momento
+        // 2. Detectar si la llamada ya fue contestada (puenteada con el asesor o salió de cola)
+        const standbyExt = data.extensions?.find((e: any) => e.exten === 'STANDBY');
+        if (data.isBridged || standbyExt?.status === 'in_call') {
+          setIsAdvisorRinging(false);
+          setStatus('connected');
+          return;
+        }
+
+        // 3. Detectar si un asesor está timbrando en este momento
         const ringingExt = data.extensions?.find((e: any) => e.status === 'ringing');
         setIsAdvisorRinging(!!ringingExt || !!data.isRinging);
       } catch {}
@@ -305,15 +324,40 @@ export function StandbyCallModal({ isOpen, onClose, isConventional }: StandbyCal
         console.log('[WebRTC] Iniciando sesión de llamada...');
         setStatus('calling');
 
+        let iceDone = false;
+        let iceTimer: ReturnType<typeof setTimeout> | null = null;
+        let latestIceReady: (() => void) | null = null;
+        const finishIce = () => {
+          if (iceDone) return;
+          iceDone = true;
+          if (iceTimer) {
+            clearTimeout(iceTimer);
+            iceTimer = null;
+          }
+          if (latestIceReady) {
+            try { latestIceReady(); } catch {}
+          }
+        };
+
         const eventHandlers = {
           icecandidate: (eventData: any) => {
-            console.log('[WebRTC] ICE candidate listo, enviando INVITE inmediato:', eventData.candidate?.candidate);
+            const cand = eventData.candidate?.candidate || '';
+            console.log('[WebRTC] ICE candidate:', cand || '(complete)');
             if (typeof eventData.ready === 'function') {
-              eventData.ready();
+              latestIceReady = eventData.ready;
+            }
+            if (iceDone || !latestIceReady) return;
+            if (cand.includes('typ relay') || !eventData.candidate) {
+              finishIce();
+            } else if (!iceTimer) {
+              iceTimer = setTimeout(finishIce, cand.includes('typ srflx') ? 600 : 1200);
             }
           },
           progress: () => {
             console.log('[WebRTC] Progreso de llamada recibido...');
+            if (!conventional) {
+              setIsAdvisorRinging(true);
+            }
           },
           failed: (e: any) => {
             console.error('[WebRTC] Llamada fallida:', e);
@@ -365,7 +409,7 @@ export function StandbyCallModal({ isOpen, onClose, isConventional }: StandbyCal
             `X-Client-Email: ${finalEmail}`,
           ],
           pcConfig: {
-            iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }],
+            iceServers: getWebRtcIceServers(),
           },
         };
 
@@ -374,8 +418,11 @@ export function StandbyCallModal({ isOpen, onClose, isConventional }: StandbyCal
         sessionRef.current = session;
 
         session.on('icecandidate', (eventData: any) => {
-          if (typeof eventData.ready === 'function') {
-            eventData.ready();
+          const cand = eventData.candidate?.candidate || '';
+          if (cand.includes('typ relay') || cand.includes('typ srflx')) {
+            if (typeof eventData.ready === 'function') eventData.ready();
+          } else if (typeof eventData.ready === 'function') {
+            setTimeout(() => { try { eventData.ready(); } catch {} }, 1000);
           }
         });
 

@@ -1,6 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import * as JsSIP from 'jssip';
 
+function getWebRtcIceServers(): RTCIceServer[] {
+  const servers: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302'] }];
+  const turnUrl = (import.meta.env.VITE_TURN_URL as string | undefined)?.trim();
+  const turnUser = (import.meta.env.VITE_TURN_USERNAME as string | undefined)?.trim();
+  const turnCred = (import.meta.env.VITE_TURN_CREDENTIAL as string | undefined)?.trim();
+  if (turnUrl && turnUser && turnCred) {
+    servers.push({ urls: [turnUrl], username: turnUser, credential: turnCred });
+  }
+  return servers;
+}
+
 interface StandbyCallModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -115,7 +126,35 @@ export function StandbyCallModal({ isOpen, onClose }: StandbyCallModalProps) {
         console.log('[WebRTC] Iniciando sesión de llamada...');
         setStatus('calling');
 
+        let iceDone = false;
+        let iceTimer: ReturnType<typeof setTimeout> | null = null;
+        let latestIceReady: (() => void) | null = null;
+        const finishIce = () => {
+          if (iceDone) return;
+          iceDone = true;
+          if (iceTimer) {
+            clearTimeout(iceTimer);
+            iceTimer = null;
+          }
+          if (latestIceReady) {
+            try { latestIceReady(); } catch {}
+          }
+        };
+
         const eventHandlers = {
+          icecandidate: (eventData: any) => {
+            const cand = eventData.candidate?.candidate || '';
+            console.log('[WebRTC] ICE candidate:', cand || '(complete)');
+            if (typeof eventData.ready === 'function') {
+              latestIceReady = eventData.ready;
+            }
+            if (iceDone || !latestIceReady) return;
+            if (cand.includes('typ relay') || !eventData.candidate) {
+              finishIce();
+            } else if (!iceTimer) {
+              iceTimer = setTimeout(finishIce, cand.includes('typ srflx') ? 600 : 1200);
+            }
+          },
           progress: () => {
             console.log('[WebRTC] Timbrando...');
           },
@@ -160,9 +199,7 @@ export function StandbyCallModal({ isOpen, onClose }: StandbyCallModalProps) {
           mediaStream: userStream,
           mediaConstraints: { audio: true, video: false },
           pcConfig: {
-            iceServers: [
-              { urls: ['stun:stun.l.google.com:19302'] }
-            ],
+            iceServers: getWebRtcIceServers(),
           },
         };
 

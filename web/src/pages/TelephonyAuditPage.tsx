@@ -290,10 +290,10 @@ export function TelephonyAuditPage() {
           <span className="text-2xl">⚠️</span>
           <div className="flex-1">
             <h4 className="text-sm font-black uppercase tracking-wider text-rose-700 dark:text-rose-300">
-              Alerta de Troncal: Llamadas fallidas por falta de saldo o congestión en Zadarma
+              Alerta de Troncal: Llamadas fallidas por falta de saldo o congestión en la troncal SIP
             </h4>
             <p className="text-xs text-rose-700/90 dark:text-rose-300/90 mt-0.5 leading-relaxed">
-              Asterisk detectó llamadas rechazadas hacia teléfonos celulares de guardia por saldo insuficiente (SIP 402) o congestión en la troncal Zadarma. Por favor recarga el saldo en tu panel de Zadarma para garantizar los desvíos fuera de horario.
+              Asterisk detectó llamadas rechazadas hacia teléfonos celulares de guardia por saldo insuficiente (SIP 402) o congestión en la troncal SIP. Por favor verifica el saldo en tu panel de Telnyx para garantizar los desvíos fuera de horario.
             </p>
           </div>
         </div>
@@ -354,7 +354,6 @@ export function TelephonyAuditPage() {
             { id: 'IN_QUEUE', label: '⏳ En Espera' },
             { id: 'REJECTED', label: '🚫 Rechazadas' },
             { id: 'MISSED', label: '📵 No Contestadas' },
-            { id: 'INSUFFICIENT_FUNDS', label: '⚠️ Sin Saldo Zadarma' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -623,7 +622,7 @@ export function TelephonyAuditPage() {
               </div>
 
               <div>
-                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block mb-0.5">Costo Zadarma</span>
+                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block mb-0.5">Costo SIP</span>
                 <span className="font-mono font-bold text-emerald-600 dark:text-emerald-300">
                   {selectedCall.costUSD ? `$${Number(selectedCall.costUSD).toFixed(4)} USD` : '$0.00 USD'}
                 </span>

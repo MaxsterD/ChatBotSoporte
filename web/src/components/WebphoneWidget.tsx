@@ -135,7 +135,7 @@ export function WebphoneWidget() {
       )}
 
       {/* 2. BARRA DE LLAMADA ACTIVA */}
-      {activeCall && (
+      {activeCall && !activeCall.isOutbound && (
         <div className="fixed bottom-5 right-5 z-40 w-80 rounded-2xl bg-[#001d32]/95 backdrop-blur-md border border-[#06a1b9]/50 p-4 text-white shadow-2xl animate-slide-up">
           <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <div className="flex items-center gap-2.5">

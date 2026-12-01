@@ -246,7 +246,7 @@ export function TelephonyPage() {
         body: { phone },
       });
       if (res && res.ok) {
-        setStandbyStatusMsg(`📞 Llamada de prueba enviada a ${res.phone} vía Zadarma. Tu celular debería timbrar.`);
+        setStandbyStatusMsg(`📞 Llamada de prueba enviada a ${res.phone} vía Telnyx. Tu celular debería timbrar.`);
       } else {
         setStandbyStatusMsg('No se pudo originar la llamada de prueba');
       }
@@ -528,7 +528,7 @@ export function TelephonyPage() {
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-4">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500">
-                  Desvío Telefónico Asterisk + Zadarma
+                  Desvío Telefónico Asterisk + Telnyx
                 </span>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 mt-0.5">
                   <span>📱 Turno y Números de Standby Semanal</span>
@@ -681,7 +681,7 @@ export function TelephonyPage() {
               <div className="rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 p-3 flex items-center justify-between">
                 <div>
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">Probar enlace con celular</span>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">Origina una llamada de prueba desde Zadarma a tu teléfono.</span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">Origina una llamada de prueba desde Telnyx a tu teléfono.</span>
                 </div>
                 <button
                   type="button"
